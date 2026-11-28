@@ -77,10 +77,16 @@ abstract class AppController
         $userId = $this->currentUserId();
 
         if ($userId === null) {
-            $this->redirect('/login');
+            $this->unauthorized();
         }
 
         return $userId;
+    }
+
+    // niezalogowany na stronie HTML trafia na logowanie (ApiController odpowiada zamiast tego 401)
+    protected function unauthorized(): never
+    {
+        $this->redirect('/login');
     }
 
     // zalogowany użytkownik pobrany z bazy - rola jest zawsze aktualna, nie z sesji
@@ -91,7 +97,7 @@ abstract class AppController
         // konto usunięte w trakcie sesji - kończymy sesję, żeby nie krążyć między /login a stroną
         if ($user === null) {
             $this->destroySession();
-            $this->redirect('/login');
+            $this->unauthorized();
         }
 
         return $user;
@@ -128,9 +134,15 @@ abstract class AppController
     // dla akcji POST bez własnego formularza do ponownego wyświetlenia (wylogowanie, upgrade, panel admina)
     protected function requireCsrfToken(): void
     {
-        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+        if (!$this->isCsrfTokenValid($this->submittedCsrfToken())) {
             $this->forbidden(self::EXPIRED_FORM_ERROR);
         }
+    }
+
+    // formularz HTML wysyła token w ukrytym polu (ApiController czyta go z nagłówka)
+    protected function submittedCsrfToken(): string
+    {
+        return (string) ($_POST['csrfToken'] ?? '');
     }
 
     // czyści dane sesji, ciasteczko w przeglądarce i sesję na serwerze
