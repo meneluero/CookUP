@@ -151,6 +151,7 @@ button:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.375rem; /* odstep ikony od tekstu */
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -218,6 +219,7 @@ select:focus {
 
 /* wyszukiwarka i filtry jako "pigulki" jak w figmie */
 input[type="search"],
+input[type="number"],
 select {
   border-radius: var(--radius-pill);
   background-color: var(--color-surface-muted);
@@ -377,12 +379,52 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   gap: 0.25rem;
 }
 
-.field label {
+.field label,
+.bpm-range legend {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+/* BPM od-do: dwa pola w jednym rzedzie pod wspolna etykieta (legend) */
+.bpm-range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bpm-range legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+}
+
+.bpm-range input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* checkbox "Favorites only" i przyciski formularza */
+.filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* na telefonie checkbox w osobnym wierszu, oba przyciski razem pod nim */
+.checkbox {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
 /* gatunki jako "pigulki" - flexbox bo to jeden rzad ktory sie zawija */
@@ -515,6 +557,43 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+/* stan listy z API (public/js/loops.js): ladowanie, liczba wynikow, brak wynikow, blad */
+.status {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.is-error {
+  font-weight: 500;
+  color: var(--color-danger-text);
+}
+
+/* w trakcie ladowania poprzednia lista jest przygaszona */
+.loop-list[aria-busy="true"] {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* serduszko: kontur = poza ulubionymi, wypelnione = w ulubionych (aria-pressed ustawia JS) */
+.favorite-button[aria-pressed="true"] {
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-text);
+}
+
+.favorite-button[aria-pressed="true"] .icon-heart {
+  fill: currentColor;
 }
 
 /* ---------- Komunikat po akcji (role="status") ---------- */
@@ -750,12 +829,19 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 @media (min-width: 48rem) {
   /* filtry w kilku kolumnach, gatunki na cala szerokosc */
   .filters-form {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1.5fr 1fr 1fr;
     align-items: end;
   }
 
-  .filters-form .genres {
+  .filters-form .genres,
+  .filters-form .filters-actions {
     grid-column: 1 / -1;
+  }
+
+  /* checkbox po lewej, przyciski po prawej w jednym wierszu */
+  .checkbox {
+    flex-basis: auto;
+    margin-right: auto;
   }
 
   /* karta petli w jednym rzedzie: tytul | tagi | akcje */
