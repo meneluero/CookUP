@@ -35,13 +35,14 @@ Pełna lista funkcji, ekranów i checklista wymagań jest w `README.md`.
 ## Struktura
 Obecnie:
 - `public/index.php` - punkt wejścia, tutaj rejestrujemy trasy.
-- `src/Routing.php` - dopasowanie tras i uruchamianie kontrolerów.
+- `src/Routing.php` - dopasowanie tras i uruchamianie kontrolerów (`get`, `post`, `patch`, `delete`).
 - `src/controllers/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
   Mapowanie jest ustawione w `composer.json`.
 - `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról): prywatne pola
   i gettery. Kontrolery przekazują do widoków encje, nie tablice.
 - `src/Repository/` - repozytoria w namespace `App\Repository`, dziedziczą po `Repository`.
   Cały SQL jest tutaj (prepared statements), wiersze z bazy mapujemy na encje.
+  `LoopFilter` - sprawdzone filtry listy pętli z adresu; `FavoriteRepository` - tabela `favorites`.
 - `src/Database.php` + `config.php` - połączenie PDO z PostgreSQL. Dane logowania z `.env`
   (przez `environment` usługi `php` w `docker-compose.yaml`), połączenie otwierane przy pierwszym zapytaniu.
 - Zależności (repozytoria) tworzymy w `public/index.php` i przekazujemy kontrolerom przez fabryki w `Routing`.
@@ -51,6 +52,11 @@ Obecnie:
 - `AppController` - wspólne metody: `isPost()`, `redirect()` (303), `requireLogin()`, `requireUser()`,
   `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`.
   `render()` dodaje do każdego widoku `csrfToken` i `currentUserName`.
+- `ApiController` - baza kontrolerów `/api/...`: `json()`, `noContent()` (204). Nadpisuje `unauthorized()` (401 zamiast
+  przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
+  więc te same `requireUser()` / `requireCsrfToken()` działają w API.
+- `LoopApiController` - `GET /api/loops` (filtry z query, `LoopFilter`, zła wartość = 400) oraz
+  `POST` / `DELETE /api/loops/{id}/favorite` (ulubione).
 - `SecurityController` - rejestracja, logowanie i wylogowanie (POST + CSRF). Chronione akcje
   zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
@@ -66,6 +72,8 @@ Obecnie:
 - `public/js/` - czysty JS ładowany z `defer` w `partials/head.html.php` (bez `onclick` w HTML,
   bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `forms.js` (`data-match` dla powtórzenia
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
+  Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
+  przycisk ulubionych z `partials/favorite-button.html.php`; teksty w `<main data-messages>`).
 - `docker/` - Dockerfile dla nginx, php i bazy.
 
 Planowane (jeszcze ich nie ma):
