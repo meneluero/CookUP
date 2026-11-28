@@ -74,12 +74,20 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 4. Kontroler pobiera dane (docelowo z repozytoriów PostgreSQL) i wywołuje `render()`.
 5. `AppController::render()` przekazuje dane do widoku. Widoki korzystają ze wspólnych fragmentów (nagłówek, nawigacja, odtwarzacz).
 6. Gdy żadna trasa nie pasuje, wyświetlany jest widok 404 z kodem odpowiedzi 404.
+7. Adresy `/api/...` obsługują kontrolery dziedziczące po `ApiController`: zamiast widoku HTML zwracają JSON z kodem HTTP.
+
+### Fetch API: lista pętli na stronie `/loops`
+1. Serwer wysyła stronę z filtrami, pustą listą i szablonem karty (`<template>`).
+2. `public/js/loops.js` po każdej zmianie filtra wysyła `fetch('/api/loops?genre=Trap&bpm_min=120')` i zapisuje filtry w adresie strony (`/loops?genre=Trap`).
+3. `LoopApiController::index()` sprawdza parametry (`LoopFilter`, zła wartość = 400), `LoopRepository::findByFilter()` wykonuje `SELECT ... WHERE` z parametrami (prepared statement).
+4. Odpowiedź `{"data": [...]}` - JavaScript buduje karty przez `textContent` (bez `innerHTML`) i pokazuje stan: ładowanie, liczba wyników, brak wyników, błąd z serwera albo brak sieci.
+5. Serduszko „Favorite” wysyła `POST` (dodaj) albo `DELETE` (usuń) na `/api/loops/{id}/favorite` z tokenem CSRF w nagłówku `X-CSRF-Token`.
 
 ## Routing / endpointy
 | Metoda | Ścieżka | Dostęp | Opis |
 |---|---|---|---|
 | GET | `/` | wszyscy | strona główna |
-| GET | `/loops` | wszyscy | lista pętli |
+| GET | `/loops` | wszyscy | lista pętli z filtrami (dane pobiera JavaScript z `/api/loops`) |
 | GET | `/loops/{id}` | wszyscy | szczegóły pętli (404 dla nieistniejącego id) |
 | GET | `/pricing` | wszyscy | plany, przycisk zależy od roli |
 | POST | `/pricing/upgrade` | Starter | zmiana roli na Pro, bez płatności |
@@ -91,8 +99,12 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 | POST | `/admin/users/{id}/role` | Admin | zmiana roli (400 dla nieznanej roli) |
 | POST | `/admin/users/{id}/delete` | Admin | usunięcie konta |
 | POST | `/admin/loops/{id}/delete` | Admin | usunięcie pętli |
+| GET | `/api/loops` | wszyscy | JSON z listą pętli; filtry: `genre`, `bpm_min`, `bpm_max` (40-300), `key`, `q`, `sort` (`latest`, `bpm_asc`, `bpm_desc`, `title`), `favorites=1` (tylko zalogowany) |
+| POST | `/api/loops/{id}/favorite` | zalogowany | dodanie do ulubionych: 201, albo 200 gdy pętla już była w ulubionych |
+| DELETE | `/api/loops/{id}/favorite` | zalogowany | usunięcie z ulubionych: 204 bez treści |
 
 - Uprawnienia sprawdza serwer na początku każdej akcji. Gość na stronie dla zalogowanych trafia na `/login` (303), a zalogowany bez wymaganej roli dostaje **403**.
+- API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra, **401** brak logowania, **403** zły token CSRF, **404** nieistniejąca pętla (albo pętli nie ma w ulubionych).
 - Rola jest czytana z bazy przy każdym żądaniu, więc zmiana roli w panelu admina działa od razu.
 - Każdy formularz POST wymaga tokenu CSRF (bez niego 403). `{id}` przyjmuje tylko cyfry, a nieistniejące id daje 404.
 
@@ -122,13 +134,20 @@ erDiagram
         boolean newsletter "NOT NULL, DEFAULT false"
         timestamptz created_at "NOT NULL, DEFAULT now"
     }
+    FAVORITES {
+        bigint user_id PK, FK "users.id, ON DELETE CASCADE"
+        bigint loop_id PK, FK "loops.id, ON DELETE CASCADE, indeks"
+        timestamptz created_at "NOT NULL, DEFAULT now"
+    }
+    USERS ||--o{ FAVORITES : "dodaje do ulubionych"
+    LOOPS ||--o{ FAVORITES : "jest w ulubionych"
 ```
+
+Usunięcie konta albo pętli automatycznie usuwa jej wpisy w `favorites` (`ON DELETE CASCADE`).
 
 <!-- TODO: docelowe relacje, dodawane razem z kolejnymi funkcjami:
     USERS ||--o{ LOOPS : uploads
     GENRES ||--o{ LOOPS : categorizes
-    USERS ||--o{ FAVORITES : adds
-    LOOPS ||--o{ FAVORITES : in
     LOOPS ||--o{ COLLABS : receives
     USERS ||--o{ COLLABS : sends
 -->
