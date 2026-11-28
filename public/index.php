@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Controller\AdminController;
 use App\Controller\DefaultController;
+use App\Controller\LoopApiController;
 use App\Controller\LoopController;
 use App\Controller\PricingController;
 use App\Controller\ProfileController;
 use App\Controller\SecurityController;
 use App\Database;
+use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Routing;
@@ -41,10 +43,12 @@ if (session_status() === PHP_SESSION_NONE) {
 $database = new Database();
 $loopRepository = new LoopRepository($database);
 $userRepository = new UserRepository($database);
+$favoriteRepository = new FavoriteRepository($database);
 
 $routing = new Routing([
     DefaultController::class => static fn (): DefaultController => new DefaultController($loopRepository),
-    LoopController::class => static fn (): LoopController => new LoopController($loopRepository),
+    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository),
+    LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
     ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository),
     SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
@@ -67,6 +71,11 @@ $routing->get('/admin', AdminController::class, 'index');
 $routing->post('/admin/users/{id}/role', AdminController::class, 'changeRole');
 $routing->post('/admin/users/{id}/delete', AdminController::class, 'deleteUser');
 $routing->post('/admin/loops/{id}/delete', AdminController::class, 'deleteLoop');
+
+// API dla JavaScriptu (fetch) - odpowiedzi w JSON
+$routing->get('/api/loops', LoopApiController::class, 'index');
+$routing->post('/api/loops/{id}/favorite', LoopApiController::class, 'addFavorite');
+$routing->delete('/api/loops/{id}/favorite', LoopApiController::class, 'removeFavorite');
 
 try {
     $routeFound = $routing->dispatch(

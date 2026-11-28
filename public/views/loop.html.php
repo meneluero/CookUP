@@ -6,7 +6,9 @@
 <body>
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main>
+    <!-- teksty komunikatów i token CSRF dla przycisku ulubionych (public/js/loops.js) -->
+    <main data-messages="<?= htmlspecialchars(json_encode($messages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?>"
+          data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
         <nav aria-label="Breadcrumb">
             <ol>
                 <li><a href="/loops">Loops vault</a></li>
@@ -23,7 +25,8 @@
                 <?php if ($loop->getDescription() !== null): ?>
                     <p><?= htmlspecialchars($loop->getDescription()) ?></p>
                 <?php endif; ?>
-                <button type="button">Add to favorites</button>
+                <?php $favoriteLoop = $loop; require __DIR__ . '/partials/favorite-button.html.php'; ?>
+                <p role="status" class="status" data-status></p>
                 <button type="button">Share</button>
                 <a href="#stems-heading">Export stems (WAV + MIDI)</a>
             </header>
