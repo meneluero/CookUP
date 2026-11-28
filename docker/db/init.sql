@@ -37,3 +37,15 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- jeden e-mail = jedno konto, bez względu na wielkość liter (ostatnia linia obrony przy rejestracji)
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (LOWER(email));
+
+-- ulubione: para (użytkownik, pętla), każda para najwyżej raz (klucz główny).
+-- ON DELETE CASCADE - usunięcie konta albo pętli usuwa też jej wpisy w ulubionych
+CREATE TABLE IF NOT EXISTS favorites (
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    loop_id BIGINT NOT NULL REFERENCES loops (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, loop_id)
+);
+
+-- klucz główny przyspiesza "ulubione użytkownika", ten indeks - kasowanie wpisów przy usuwaniu pętli
+CREATE INDEX IF NOT EXISTS favorites_loop_id_idx ON favorites (loop_id);

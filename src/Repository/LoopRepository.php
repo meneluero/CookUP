@@ -7,11 +7,22 @@ namespace App\Repository;
 use App\Entity\Loop;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use PDO;
 
 // Cały SQL dotyczący pętli. Dane wychodzą stąd jako encje Loop, nie tablice.
 final class LoopRepository extends Repository
 {
-    private const COLUMNS = 'id, title, producer, genre, bpm, musical_key, duration_seconds, description, created_at, updated_at';
+    // z nazwą tabeli, bo przy JOIN z favorites kolumna created_at byłaby niejednoznaczna
+    private const COLUMNS = 'loops.id, loops.title, loops.producer, loops.genre, loops.bpm, loops.musical_key,
+        loops.duration_seconds, loops.description, loops.created_at, loops.updated_at';
+
+    // ?sort= z adresu -> ORDER BY; do SQL trafia tylko tekst z tej listy, nigdy wartość od użytkownika
+    private const ORDER_BY = [
+        'latest' => 'loops.created_at DESC, loops.id DESC',
+        'bpm_asc' => 'loops.bpm ASC, loops.id ASC',
+        'bpm_desc' => 'loops.bpm DESC, loops.id DESC',
+        'title' => 'loops.title ASC, loops.id ASC',
+    ];
 
     /**
      * @return list<Loop>
@@ -24,6 +35,81 @@ final class LoopRepository extends Repository
         );
 
         return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    /**
+     * Pętle według filtrów z adresu. Każda wartość od użytkownika idzie jako parametr (:nazwa),
+     * więc nie da się nią zmienić zapytania (SQL injection).
+     * $favoritesOfUserId - tylko ulubione tego użytkownika (JOIN z tabelą favorites).
+     *
+     * @return list<Loop>
+     */
+    public function findByFilter(LoopFilter $filter, ?int $favoritesOfUserId = null): array
+    {
+        $join = '';
+        $conditions = [];
+        $parameters = [];
+
+        if ($favoritesOfUserId !== null) {
+            $join = ' JOIN favorites ON favorites.loop_id = loops.id AND favorites.user_id = :user_id';
+            $parameters['user_id'] = $favoritesOfUserId;
+        }
+
+        if ($filter->genre !== null) {
+            $conditions[] = 'loops.genre = :genre';
+            $parameters['genre'] = $filter->genre;
+        }
+
+        if ($filter->bpmMin !== null) {
+            $conditions[] = 'loops.bpm >= :bpm_min';
+            $parameters['bpm_min'] = $filter->bpmMin;
+        }
+
+        if ($filter->bpmMax !== null) {
+            $conditions[] = 'loops.bpm <= :bpm_max';
+            $parameters['bpm_max'] = $filter->bpmMax;
+        }
+
+        if ($filter->key !== null) {
+            $conditions[] = 'loops.musical_key = :musical_key';
+            $parameters['musical_key'] = $filter->key;
+        }
+
+        if ($filter->search !== null) {
+            // % i _ wpisane w wyszukiwarkę traktujemy dosłownie, a nie jako symbole wieloznaczne LIKE
+            $pattern = '%' . addcslashes($filter->search, '%_\\') . '%';
+            $conditions[] = '(loops.title ILIKE :search_title OR loops.producer ILIKE :search_producer)';
+            $parameters['search_title'] = $pattern;
+            $parameters['search_producer'] = $pattern;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        $statement = $this->connection()->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM loops' . $join . $where
+            . ' ORDER BY ' . self::ORDER_BY[$filter->sort]
+        );
+        $statement->execute($parameters);
+
+        return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    /**
+     * Gatunki, które mają jakieś pętle - opcje filtra na stronie /loops.
+     *
+     * @return list<string>
+     */
+    public function findGenres(): array
+    {
+        return $this->connection()->query('SELECT DISTINCT genre FROM loops ORDER BY genre')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function findKeys(): array
+    {
+        return $this->connection()->query('SELECT DISTINCT musical_key FROM loops ORDER BY musical_key')->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function find(int $id): ?Loop
