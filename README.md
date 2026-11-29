@@ -15,6 +15,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - [Baza danych (ERD)](#baza-danych-erd)
 - [Uruchomienie](#uruchomienie)
 - [Bezpieczeństwo](#bezpieczeństwo)
+- [E-mail i CRON](#e-mail-i-cron)
 - [Dostępność (WCAG)](#dostępność-wcag)
 - [Testy](#testy)
 - [Checklista wymagań](#checklista-wymagań)
@@ -141,6 +142,12 @@ erDiagram
     }
     USERS ||--o{ FAVORITES : "dodaje do ulubionych"
     LOOPS ||--o{ FAVORITES : "jest w ulubionych"
+    FAILED_LOGINS {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        varchar email "NOT NULL, indeks z attempted_at, bez FK (także nieistniejące konta)"
+        inet ip_address "NOT NULL"
+        timestamptz attempted_at "NOT NULL, DEFAULT now"
+    }
 ```
 
 Usunięcie konta albo pętli automatycznie usuwa jej wpisy w `favorites` (`ON DELETE CASCADE`).
@@ -223,6 +230,18 @@ Znane ograniczenia:
 - Lokalny certyfikat jest self-signed, więc przeglądarka pokazuje ostrzeżenie. Na deployu certyfikat daje hosting.
 - Blokada liczy próby dla e-maila, więc ktoś może celowo zablokować cudze konto na 15 minut.
 - Czas odpowiedzi nie jest wyrównany: ktoś mierzący czas mógłby odróżnić istniejące konto od nieistniejącego.
+
+## E-mail i CRON
+### Mail po rejestracji (PHPMailer + Mailpit)
+- Po rejestracji `SecurityController` wywołuje `MailService` (`src/Service/MailService.php`), który wysyła wiadomość przez SMTP (PHPMailer) na `mailpit:1025`.
+- Lokalnie poczta nie wychodzi do internetu: Mailpit przechwytuje ją i pokazuje na http://localhost:8025 (treść, nagłówki i źródło wiadomości).
+- Nowe konto dostaje mail powitalny z imieniem. Przy zajętym adresie właściciel konta dostaje ostrzeżenie o próbie rejestracji, a formularz pokazuje ten sam komunikat co przy nowym koncie (nie zdradza, kto ma u nas konto).
+- Awaria serwera poczty nie cofa rejestracji: konto zostaje zapisane, przekierowanie dostaje `?mail=failed`, użytkownik widzi krótki komunikat, a szczegóły trafiają do logu (`docker compose logs php`).
+- Test awarii: `docker compose stop mailpit`, rejestracja nowego konta, `docker compose logs php`, na koniec `docker compose start mailpit`.
+- Konfiguracja w `config.php`: `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME` ze zmiennych środowiskowych (domyślnie Mailpit).
+
+### CRON
+<!-- TODO: zadanie CRON -->
 
 ## Dostępność (WCAG)
 <!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->
