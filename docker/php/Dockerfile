@@ -27,11 +27,14 @@ RUN apk add --no-cache \
         pdo_pgsql \
     && apk del .build-deps
 
-RUN { \
-      echo 'memory_limit = -1'; \
-      echo 'upload_max_filesize = 512M'; \
-      echo 'post_max_size = 512M'; \
-      echo 'max_file_uploads = 20'; \
-    } > /usr/local/etc/php/conf.d/mealplanner.ini
+# Produkcyjne ustawienia PHP z obrazu: błędy tylko do logu (docker compose logs php), nie na stronie,
+# a w śladach wyjątków bez argumentów funkcji. Do tego nasze: bez wersji PHP w nagłówkach i limity uploadu pętli.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && { \
+      echo 'expose_php = Off'; \
+      echo 'upload_max_filesize = 20M'; \
+      echo 'post_max_size = 25M'; \
+      echo 'max_file_uploads = 5'; \
+    } > "$PHP_INI_DIR/conf.d/cookup.ini"
 
 COPY . .
