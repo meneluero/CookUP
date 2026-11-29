@@ -61,6 +61,10 @@ Obecnie:
   zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`).
   Po 5 nieudanych logowaniach w 15 minut blokada (429); próby zapisuje `FailedLoginRepository` (tabela `failed_logins`, bez haseł).
   Rejestracja nie zdradza, czy e-mail jest zajęty (to samo przekierowanie co nowe konto).
+  Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
+  błąd poczty idzie do logu i daje `?mail=failed`, konto zostaje zapisane.
+- `src/Service/` - serwisy w namespace `App\Service`: `MailService` (PHPMailer, SMTP z `config.php`,
+  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
 - `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli. Admin nie zmienia ani nie usuwa siebie.
 - `src/Data/LoopCatalog.php` - tymczasowe dane testowe (stemy, komentarze), których nie ma jeszcze w bazie.
