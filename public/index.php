@@ -10,6 +10,7 @@ use App\Controller\PricingController;
 use App\Controller\ProfileController;
 use App\Controller\SecurityController;
 use App\Database;
+use App\Repository\FailedLoginRepository;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
@@ -24,12 +25,10 @@ ini_set('session.use_strict_mode', '1');
 // przycisk Wstecz nie pokaże chronionej strony z pamięci przeglądarki (to wartość domyślna, ustawiamy ją jawnie)
 session_cache_limiter('nocache');
 
-$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-
 session_set_cookie_params([
     'lifetime' => 0,          // ciasteczko sesyjne - znika po zamknięciu przeglądarki
     'path' => '/',
-    'secure' => $isHttps,     // tylko przez HTTPS, gdy strona działa na HTTPS
+    'secure' => true,         // tylko przez HTTPS (nginx przekierowuje cały ruch HTTP na HTTPS)
     'httponly' => true,       // JavaScript nie odczyta ciasteczka (utrudnia kradzież po XSS)
     'samesite' => 'Lax',      // obce strony nie dołączą ciasteczka do swoich żądań POST
 ]);
@@ -50,7 +49,7 @@ $routing = new Routing([
     LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository),
     LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
     ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository),
-    SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository),
+    SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database)),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
     AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository),
 ]);

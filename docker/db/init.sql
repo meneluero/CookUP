@@ -49,3 +49,14 @@ CREATE TABLE IF NOT EXISTS favorites (
 
 -- klucz główny przyspiesza "ulubione użytkownika", ten indeks - kasowanie wpisów przy usuwaniu pętli
 CREATE INDEX IF NOT EXISTS favorites_loop_id_idx ON favorites (loop_id);
+
+-- nieudane logowania: dziennik do audytu i podstawa blokady po zbyt wielu próbach. Bez haseł.
+CREATE TABLE IF NOT EXISTS failed_logins (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    ip_address INET NOT NULL,
+    attempted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- pod zapytanie "ile nieudanych prób dla tego e-maila w ostatnich minutach"
+CREATE INDEX IF NOT EXISTS failed_logins_email_idx ON failed_logins (email, attempted_at);

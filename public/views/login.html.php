@@ -50,17 +50,17 @@
                 <?php endif; ?>
 
                 <label for="email">Producer email</label>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form['email'] ?? '') ?>" placeholder="producer@cookup.audio" autocomplete="email" required>
+                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form['email'] ?? '') ?>" placeholder="producer@cookup.audio" autocomplete="email" maxlength="255" required>
 
                 <label for="password">Studio key</label>
-                <input type="password" id="password" name="password" autocomplete="<?= $isRegister ? 'new-password' : 'current-password' ?>"<?= $isRegister ? ' minlength="8"' : '' ?> required>
+                <input type="password" id="password" name="password" autocomplete="<?= $isRegister ? 'new-password' : 'current-password' ?>"<?= $isRegister ? ' minlength="8"' : '' ?> maxlength="72" required>
                 <?php if (!$isRegister): ?>
                     <a href="#">Forgot key?</a>
                 <?php endif; ?>
 
                 <?php if ($isRegister): ?>
                     <label for="password-confirmation">Repeat studio key</label>
-                    <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" minlength="8" required
+                    <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" minlength="8" maxlength="72" required
                            data-match="password" data-mismatch-message="<?= htmlspecialchars($passwordMismatchError) ?>">
 
                     <label>
