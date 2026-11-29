@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Repository\FailedLoginRepository;
 use App\Repository\UserRepository;
+use App\Service\MailService;
+use RuntimeException;
 
 final class SecurityController extends AppController
 {
@@ -28,6 +30,7 @@ final class SecurityController extends AppController
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly FailedLoginRepository $failedLoginRepository,
+        private readonly MailService $mailService,
     ) {
     }
 
@@ -38,10 +41,14 @@ final class SecurityController extends AppController
         }
 
         if (!$this->isPost()) {
-            // ten sam tekst dla nowego i zajętego e-maila - rejestracja nie zdradza, kto ma u nas konto
+            // te same teksty dla nowego i zajętego e-maila - rejestracja nie zdradza, kto ma u nas konto;
+            // ?mail= porównujemy z jedną znaną wartością, nic z adresu nie trafia na stronę
+            $mailFailed = ($_GET['mail'] ?? '') === 'failed';
             $this->renderForm('login', [
                 'notice' => isset($_GET['registered'])
-                    ? 'If this email address was not used before, your account is ready. You can sign in now.'
+                    ? ($mailFailed
+                        ? "Thanks for registering! We couldn't send the email right now, but you can sign in."
+                        : "Thanks for registering! We've sent you an email - check your inbox.")
                     : null,
             ]);
             return;
@@ -141,13 +148,26 @@ final class SecurityController extends AppController
         }
 
         if ($errors === []) {
-            // zajęty e-mail kończy się tym samym przekierowaniem co nowe konto - formularz nie zdradza, kto ma u nas konto
-            if ($this->userRepository->findByEmail($email) === null) {
-                // create() zwraca null, gdy ten sam e-mail zapisał się równolegle - dla użytkownika efekt ten sam
-                $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter);
+            // create() zwraca null, gdy ten sam e-mail zapisał się równolegle - traktujemy to jak zajęty adres
+            $isNewAccount = $this->userRepository->findByEmail($email) === null
+                && $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter) !== null;
+
+            // zajęty e-mail: mail z ostrzeżeniem do właściciela i to samo przekierowanie co przy nowym koncie,
+            // więc formularz nie zdradza, kto ma u nas konto. Konto jest już zapisane - błąd poczty go nie cofa.
+            $mailStatus = '';
+
+            try {
+                if ($isNewAccount) {
+                    $this->mailService->sendWelcomeEmail($email, $name);
+                } else {
+                    $this->mailService->sendAccountExistsEmail($email);
+                }
+            } catch (RuntimeException $exception) {
+                error_log($exception->getMessage()); // szczegóły SMTP tylko do logu, użytkownik widzi krótki komunikat
+                $mailStatus = '&mail=failed';
             }
 
-            $this->redirect('/login?registered=1');
+            $this->redirect('/login?registered=1' . $mailStatus);
         }
 
         $this->renderForm('register', ['errors' => $errors, 'form' => $form]);

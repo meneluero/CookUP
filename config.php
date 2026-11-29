@@ -10,3 +10,10 @@ define('DB_PORT', (int) (getenv('DB_PORT') ?: 5432));
 define('DB_NAME', (string) getenv('DB_NAME'));
 define('DB_USERNAME', (string) getenv('DB_USERNAME'));
 define('DB_PASSWORD', (string) getenv('DB_PASSWORD'));
+
+// Poczta (SMTP). Lokalnie Mailpit: PHP w Dockerze wysyła na mailpit:1025, a podgląd jest na http://localhost:8025.
+// Na deployu podajemy prawdziwy serwer przez zmienne środowiskowe, tak jak DB_* w docker-compose.yaml.
+define('MAIL_HOST', getenv('MAIL_HOST') ?: 'mailpit');
+define('MAIL_PORT', (int) (getenv('MAIL_PORT') ?: 1025));
+define('MAIL_FROM', getenv('MAIL_FROM') ?: 'noreply@cookup.test');
+define('MAIL_FROM_NAME', getenv('MAIL_FROM_NAME') ?: 'CookUP+');
