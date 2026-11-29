@@ -4,7 +4,9 @@ services:
       context: .
       dockerfile: docker/nginx/Dockerfile
     ports:
+      # HTTP tylko przekierowuje na HTTPS; port 443 na stałe, bo nginx przekierowuje na https://host bez numeru portu
       - "${APP_PORT:-8080}:80"
+      - "443:443"
     volumes:
       - .:/app/
     links:
