@@ -59,6 +59,8 @@ Obecnie:
   `POST` / `DELETE /api/loops/{id}/favorite` (ulubione).
 - `SecurityController` - rejestracja, logowanie i wylogowanie (POST + CSRF). Chronione akcje
   zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`).
+  Po 5 nieudanych logowaniach w 15 minut blokada (429); próby zapisuje `FailedLoginRepository` (tabela `failed_logins`, bez haseł).
+  Rejestracja nie zdradza, czy e-mail jest zajęty (to samo przekierowanie co nowe konto).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
 - `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli. Admin nie zmienia ani nie usuwa siebie.
 - `src/Data/LoopCatalog.php` - tymczasowe dane testowe (stemy, komentarze), których nie ma jeszcze w bazie.
@@ -74,7 +76,8 @@ Obecnie:
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
   przycisk ulubionych z `partials/favorite-button.html.php`; teksty w `<main data-messages>`).
-- `docker/` - Dockerfile dla nginx, php i bazy.
+- `docker/` - Dockerfile dla nginx, php i bazy. nginx: HTTP przekierowuje na HTTPS (certyfikat self-signed
+  tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`.
 
 Planowane (jeszcze ich nie ma):
 - `lang/` - tłumaczenia `pl.php` i `en.php`.
@@ -96,7 +99,8 @@ Planowane (jeszcze ich nie ma):
 
 ## Uruchamianie i weryfikacja
 - Start (w terminalu WSL, w katalogu projektu): `docker compose up --build -d`
-- Aplikacja: http://localhost:8080, Mailpit: http://localhost:8025 (domyślne porty)
+- Aplikacja: https://localhost (http://localhost:8080 przekierowuje), Mailpit: http://localhost:8025 (domyślne porty).
+  Testy curl z flagą `-k` (certyfikat self-signed). Błędy PHP nie są wyświetlane - są w `docker compose logs php`.
 - Dane przykładowe: `docker compose exec -T php php scripts/seed-loops.php` i `scripts/seed-users.php`
 - Baza (psql): `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
 - Sprawdzenie składni: `docker compose exec -T php php -l ścieżka/do/pliku.php`
@@ -108,12 +112,12 @@ Planowane (jeszcze ich nie ma):
 - Hasła przez `password_hash`, zapytania przez prepared statements, token CSRF w formularzach.
 - Po zalogowaniu regeneruj ID sesji. Ciasteczka z flagami HttpOnly i SameSite.
 - Upload sprawdzaj po stronie serwera: typ MIME, rozmiar i losowa nazwa pliku.
-- Widoki w `public/views/` są teraz dostępne bezpośrednio z przeglądarki. Planujemy przenieść je
-  do `src/views/` albo zablokować `/views` w nginx. Nie dodawaj tam nowych plików wykonywalnych poza widokami.
+- nginx wykonuje tylko `public/index.php` - inne pliki `.php` w `public/` (widoki, uploads) dają 404.
+  Nie dodawaj do `public/` plików wykonywalnych poza widokami.
+- Pełna lista zabezpieczeń (Security Bingo 25/25) jest w `README.md`.
 - Nie odczytuj ani nie commituj sekretów z `.env`.
 - Nie ruszaj `vendor/` ani `uploads/` (pliki użytkowników).
 - Nie wykonuj destrukcyjnych poleceń bez potwierdzenia.
 
 ## Plany na później
 - Folder `src/controllers/` zmienimy na `src/Controller/`, żeby pasował do namespace (teraz działa dzięki mapowaniu w `composer.json`).
-- Widoki przeniesiemy poza `public/` albo zablokujemy je w nginx (patrz Bezpieczeństwo).
