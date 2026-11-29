@@ -184,19 +184,45 @@ Po zmianie `docker/db/init.sql` na bazie, która już istnieje (plik można uruc
 ```bash
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/init.sql
 ```
-- Aplikacja: http://localhost:8080
+- Aplikacja: https://localhost (adres `http://localhost:8080` przekierowuje na HTTPS). Certyfikat jest lokalny, więc przy pierwszym wejściu przeglądarka pokaże ostrzeżenie - kliknij „Zaawansowane”, potem „Przejdź do localhost”.
 - Mailpit: http://localhost:8025
 
 ## Bezpieczeństwo
-<!-- TODO: opisać realizację security bingo -->
-- Hasła hashowane przez `password_hash`.
-- Zapytania przez prepared statements (PDO).
-- Token CSRF w formularzach.
-- Escapowanie danych w widokach (`htmlspecialchars`).
-- Regeneracja ID sesji po zalogowaniu, ciasteczka HttpOnly i SameSite.
-- Walidacja uploadu: typ MIME, rozmiar, losowa nazwa pliku.
-- Uprawnienia sprawdzane po stronie serwera.
-- Sekrety w `.env` (poza repozytorium).
+### Security Bingo (25/25)
+| Pole | Zabezpieczenie | Jak jest zrobione i jak to sprawdzić |
+|---|---|---|
+| A1 | Ochrona przed SQL injection | Każde zapytanie w `src/Repository/` idzie przez `prepare()` z parametrami, także filtry listy pętli (`LoopRepository::findByFilter()`). `/api/loops?genre=' OR 1=1 --` zwraca pustą listę. |
+| B1 | Nie zdradzam, czy e-mail istnieje | `SecurityController::login()`: ten sam komunikat „Invalid email or password.” dla złego hasła i dla nieistniejącego konta. |
+| C1 | Walidacja e-maila na serwerze | `filter_var($email, FILTER_VALIDATE_EMAIL)` w `register()`; zły format daje „Enter a valid email address.” |
+| D1 | UserRepository: singleton / DI | DI: repozytoria są tworzone raz w `public/index.php` i trafiają do kontrolerów przez fabryki w `Routing`. Jedno połączenie PDO na żądanie (`Database::connect()`). DI zamiast singletonu, bo łatwiej je podmienić w testach. |
+| E1 | Logowanie tylko przez HTTPS | nginx: port 80 przekierowuje (301) na `https://`, port 443 z certyfikatem (`docker/nginx/`). `curl -I http://localhost:8080/login` daje `Location: https://localhost/login`. |
+| A2 | Login i rejestracja: dane tylko z POST | `login()` i `register()`: GET tylko wyświetla formularz, dane czyta wyłącznie gałąź POST. Trasy w `public/index.php` to biała lista metod (np. PUT `/login` daje 404). |
+| B2 | Token CSRF w logowaniu | Ukryte pole `csrfToken` w `login.html.php`, porównanie `hash_equals()` w `AppController::isCsrfTokenValid()`. Zły token daje 403. |
+| C2 | Token CSRF w rejestracji | Jak B2 (ten sam widok i ta sama metoda). API (`fetch`) wysyła token w nagłówku `X-CSRF-Token`. |
+| D2 | Limit długości danych | Imię do 120 znaków, e-mail do 255, hasło 8-72 bajty (`SecurityController`, także `maxlength` w formularzu), wyszukiwarka do 100 (`LoopFilter`), upload do 20 MB (`docker/php/Dockerfile`). |
+| E2 | Hasła jako hash | `password_hash($password, PASSWORD_DEFAULT)` (bcrypt), w bazie tylko kolumna `password_hash`. |
+| A3 | Hasła nie trafiają do logów | Hasła nigdzie nie logujemy. `zend.exception_ignore_args = On` usuwa argumenty funkcji ze śladów wyjątków w logu. Tabela `failed_logins` nie ma kolumny na hasło. |
+| B3 | Nowe ID sesji po logowaniu | `session_regenerate_id(true)` w `login()` po poprawnym haśle (ochrona przed session fixation). |
+| C3 | Ciasteczko HttpOnly | `session_set_cookie_params()` w `public/index.php`. Nagłówek: `Set-Cookie: PHPSESSID=...; path=/; secure; HttpOnly; SameSite=Lax`. |
+| D3 | Ciasteczko Secure | `'secure' => true` - cały ruch idzie przez HTTPS (E1). |
+| E3 | SameSite | `Lax`, a nie `Strict`: przy `Strict` osoba wchodząca z linku w mailu (newsletter) widziałaby się jako wylogowana. `Lax` i tak nie dołącza ciasteczka do formularzy POST z obcych stron. |
+| A4 | Limit prób logowania | 5 nieudanych prób w ciągu 15 minut dla jednego e-maila blokuje logowanie na 15 minut (kod 429, „Too many failed sign-in attempts...”). Blokada jest sprawdzana przed hasłem, więc w tym czasie nawet dobre hasło nie przechodzi. |
+| B4 | Złożoność hasła | Minimum 8 znaków (serwer i `minlength`), maksimum 72 bajty (dalszą część hasła bcrypt i tak pomija). |
+| C4 | Sprawdzanie e-maila przy rejestracji | `findByEmail()` i unikalny indeks `users_email_unique`. Zajęty e-mail kończy się tym samym przekierowaniem i komunikatem co nowe konto („If this email address was not used before...”). |
+| D4 | Escapowanie w widokach (XSS) | `htmlspecialchars()` w widokach, `textContent` w `public/js/loops.js`. Pętla z tytułem `<img src=x onerror=...>` wyświetla się jako zwykły tekst. |
+| E4 | Brak surowych błędów na produkcji | `php.ini-production` (`display_errors = Off`, błędy w `docker compose logs php`), `expose_php = Off` (brak nagłówka z wersją PHP). Wyjątki łapie `public/index.php` i pokazuje ogólną stronę 500. nginx wykonuje tylko `index.php`, więc `/views/admin.html.php` daje 404. |
+| A5 | Sensowne kody HTTP | 303 po formularzach, 400 (zły filtr), 401 (API bez logowania), 403 (zła rola, zły CSRF), 404, 429 (blokada logowania), 500; w API także 201 i 204. |
+| B5 | Hasło nie trafia do widoków | Widok logowania dostaje tylko komunikaty, a wpisane hasło nie wraca do formularza. |
+| C5 | Z bazy tylko potrzebne dane | Konkretne kolumny zamiast `SELECT *`. API zwraca tylko pola z `Loop::jsonSerialize()`, bez danych kont. |
+| D5 | Poprawne wylogowanie | `POST /logout` z tokenem CSRF, `AppController::destroySession()` czyści `$_SESSION`, usuwa ciasteczko i wywołuje `session_destroy()`. `Cache-Control: no-store`, więc przycisk Wstecz nie pokaże chronionej strony. |
+| E5 | Dziennik nieudanych logowań | Tabela `failed_logins`: e-mail, IP (`INET`) i czas, bez hasła. Podgląd: `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT email, ip_address, attempted_at FROM failed_logins ORDER BY id DESC LIMIT 10"'` |
+
+Pozostałe zabezpieczenia: uprawnienia sprawdzane po stronie serwera przy każdym żądaniu (rola czytana z bazy), sekrety tylko w `.env` (poza repozytorium).
+
+Znane ograniczenia:
+- Lokalny certyfikat jest self-signed, więc przeglądarka pokazuje ostrzeżenie. Na deployu certyfikat daje hosting.
+- Blokada liczy próby dla e-maila, więc ktoś może celowo zablokować cudze konto na 15 minut.
+- Czas odpowiedzi nie jest wyrównany: ktoś mierzący czas mógłby odróżnić istniejące konto od nieistniejącego.
 
 ## Dostępność (WCAG)
 <!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->
