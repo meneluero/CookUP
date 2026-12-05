@@ -15,6 +15,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - [Baza danych (ERD)](#baza-danych-erd)
 - [Uruchomienie](#uruchomienie)
 - [Bezpieczeństwo](#bezpieczeństwo)
+- [Upload plików](#upload-plików)
 - [E-mail i CRON](#e-mail-i-cron)
 - [Dostępność (WCAG)](#dostępność-wcag)
 - [Testy](#testy)
@@ -89,7 +90,9 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 |---|---|---|---|
 | GET | `/` | wszyscy | strona główna |
 | GET | `/loops` | wszyscy | lista pętli z filtrami (dane pobiera JavaScript z `/api/loops`) |
-| GET | `/loops/{id}` | wszyscy | szczegóły pętli (404 dla nieistniejącego id) |
+| GET | `/loops/{id}` | wszyscy | szczegóły pętli: okładka, odtwarzacz (404 dla nieistniejącego id) |
+| GET, POST | `/loops/new` | zalogowany | upload pętli (Starter maks. 5, przy limicie POST daje 403) |
+| GET | `/loops/{id}/download` | zalogowany | pobranie pliku; Starter tylko MP3 i własne pliki, cudzy WAV daje 403 |
 | GET | `/pricing` | wszyscy | plany, przycisk zależy od roli |
 | POST | `/pricing/upgrade` | Starter | zmiana roli na Pro, bez płatności |
 | GET, POST | `/login` | gość | logowanie |
@@ -116,16 +119,18 @@ Obecny schemat (PostgreSQL):
 erDiagram
     LOOPS {
         bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint user_id FK "users.id, ON DELETE CASCADE, indeks"
         varchar title "NOT NULL, max 150"
-        varchar producer "NOT NULL"
         varchar genre "NOT NULL, indeks"
         smallint bpm "NOT NULL, CHECK 40-300"
         varchar musical_key "NOT NULL"
-        integer duration_seconds "NOT NULL, CHECK > 0"
+        varchar audio_path "NOT NULL, ścieżka w public/uploads/audio"
+        varchar cover_path "NOT NULL, ścieżka w public/uploads/covers"
         text description "NULL"
         timestamptz created_at "NOT NULL, DEFAULT now, indeks"
         timestamptz updated_at "NOT NULL, DEFAULT now"
     }
+    USERS ||--o{ LOOPS : "wgrywa"
     USERS {
         bigint id PK "GENERATED ALWAYS AS IDENTITY"
         varchar name "NOT NULL, max 120"
@@ -150,11 +155,22 @@ erDiagram
     }
 ```
 
-Usunięcie konta albo pętli automatycznie usuwa jej wpisy w `favorites` (`ON DELETE CASCADE`).
+Akcje na referencjach (`ON DELETE CASCADE`): usunięcie konta usuwa jego pętle, a usunięcie pętli albo konta - wpisy w `favorites`.
+
+### Widok, funkcja, wyzwalacz, transakcja
+| Obiekt | Co robi | Gdzie go używamy |
+|---|---|---|
+| Widok `loop_details` | pętla razem z nazwą autora (`JOIN users`) | `LoopRepository` czyta listy i szczegóły pętli z widoku zamiast z tabeli |
+| Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 / 5 loops used”) |
+| Wyzwalacz `loops_starter_limit` (`BEFORE INSERT ON loops`) | Starter może mieć najwyżej 5 pętli; blokuje wiersz autora (`FOR UPDATE`), więc dwa równoległe uploady nie obejdą limitu | każdy `INSERT INTO loops`, także z pominięciem aplikacji (PHP sprawdza limit wcześniej, z czytelnym komunikatem) |
+| Transakcja (`Repository::transaction()`) | zapis pętli i przeniesienie obu plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`); przy błędzie baza się cofa, a zapisane pliki są kasowane |
+
+Sprawdzenie wyzwalacza (konto demo Starter ma 4 pętle, więc po jednym uploadzie ma 5):
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT email, user_loop_count(id) FROM users"'
+```
 
 <!-- TODO: docelowe relacje, dodawane razem z kolejnymi funkcjami:
-    USERS ||--o{ LOOPS : uploads
-    GENRES ||--o{ LOOPS : categorizes
     LOOPS ||--o{ COLLABS : receives
     USERS ||--o{ COLLABS : sends
 -->
@@ -167,10 +183,10 @@ Eksport bazy do pliku .sql: <!-- TODO -->
 cp .env.example .env
 docker compose up --build -d
 docker compose exec php composer install
-# przykładowe pętle (dodawane przez aplikację, uruchomienie drugi raz niczego nie dubluje)
-docker compose exec php php scripts/seed-loops.php
-# konta demo, po jednym dla każdej roli (też bez dublowania)
+# konta demo, po jednym dla każdej roli (uruchomienie drugi raz niczego nie dubluje)
 docker compose exec php php scripts/seed-users.php
+# przykładowe pętle z wygenerowanymi plikami WAV i okładkami (potrzebują kont demo, też bez dublowania)
+docker compose exec php php scripts/seed-loops.php
 ```
 
 ### Konta demo
@@ -178,8 +194,8 @@ Hasło do wszystkich kont: `demo1234`
 
 | Rola | E-mail | Co można pokazać |
 |---|---|---|
-| Starter | `starter@cookup.test` | Upgrade na Pro na stronie Pricing, wejście na `/admin` kończy się 403 |
-| Pro | `pro@cookup.test` | plan Pro oznaczony jako obecny |
+| Starter | `starter@cookup.test` | ma 4 pętle: jeden upload przejdzie (5/5), kolejny zablokuje limit; cudzego WAV nie pobierze (403); Upgrade na Pro; wejście na `/admin` kończy się 403 |
+| Pro | `pro@cookup.test` | plan Pro oznaczony jako obecny, pobieranie WAV, upload bez limitu |
 | Admin | `admin@cookup.test` | panel admina (link na profilu): zmiana ról, usuwanie kont i pętli |
 
 Podgląd tabeli w bazie:
@@ -187,7 +203,7 @@ Podgląd tabeli w bazie:
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d loops"'
 ```
 
-Po zmianie `docker/db/init.sql` na bazie, która już istnieje (plik można uruchomić wielokrotnie):
+Po zmianie `docker/db/init.sql` na bazie, która już istnieje (plik można uruchomić wielokrotnie; nowe tabele, funkcje, widoki i wyzwalacze się dodadzą, ale istniejącej tabeli `CREATE TABLE IF NOT EXISTS` nie zmienia):
 ```bash
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/init.sql
 ```
@@ -206,7 +222,7 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 | A2 | Login i rejestracja: dane tylko z POST | `login()` i `register()`: GET tylko wyświetla formularz, dane czyta wyłącznie gałąź POST. Trasy w `public/index.php` to biała lista metod (np. PUT `/login` daje 404). |
 | B2 | Token CSRF w logowaniu | Ukryte pole `csrfToken` w `login.html.php`, porównanie `hash_equals()` w `AppController::isCsrfTokenValid()`. Zły token daje 403. |
 | C2 | Token CSRF w rejestracji | Jak B2 (ten sam widok i ta sama metoda). API (`fetch`) wysyła token w nagłówku `X-CSRF-Token`. |
-| D2 | Limit długości danych | Imię do 120 znaków, e-mail do 255, hasło 8-72 bajty (`SecurityController`, także `maxlength` w formularzu), wyszukiwarka do 100 (`LoopFilter`), upload do 20 MB (`docker/php/Dockerfile`). |
+| D2 | Limit długości danych | Imię do 120 znaków, e-mail do 255, hasło 8-72 bajty (`SecurityController`, także `maxlength` w formularzu), wyszukiwarka do 100 (`LoopFilter`), tytuł pętli do 150 i opis do 1000 znaków, pliki: audio do 15 MB, okładka do 2 MB (`UploadService`, limity PHP i nginx). |
 | E2 | Hasła jako hash | `password_hash($password, PASSWORD_DEFAULT)` (bcrypt), w bazie tylko kolumna `password_hash`. |
 | A3 | Hasła nie trafiają do logów | Hasła nigdzie nie logujemy. `zend.exception_ignore_args = On` usuwa argumenty funkcji ze śladów wyjątków w logu. Tabela `failed_logins` nie ma kolumny na hasło. |
 | B3 | Nowe ID sesji po logowaniu | `session_regenerate_id(true)` w `login()` po poprawnym haśle (ochrona przed session fixation). |
@@ -230,6 +246,16 @@ Znane ograniczenia:
 - Lokalny certyfikat jest self-signed, więc przeglądarka pokazuje ostrzeżenie. Na deployu certyfikat daje hosting.
 - Blokada liczy próby dla e-maila, więc ktoś może celowo zablokować cudze konto na 15 minut.
 - Czas odpowiedzi nie jest wyrównany: ktoś mierzący czas mógłby odróżnić istniejące konto od nieistniejącego.
+
+## Upload plików
+- Formularz `/loops/new` (multipart, token CSRF) przyjmuje plik audio i okładkę. Sprawdza je `src/Service/UploadService.php`:
+  - prawdziwy typ pliku z zawartości (`finfo`): audio `audio/mpeg` albo WAV, okładka `image/jpeg`, `image/png` albo `image/webp`;
+  - rozszerzenie w nazwie z listy dozwolonych (np. skrypt PHP przemianowany na `.png` odpada na obu sprawdzeniach);
+  - rozmiar: audio do 15 MB, okładka do 2 MB; błędy przesyłania PHP.
+- Plik dostaje losową nazwę (32 znaki hex) i rozszerzenie wynikające z prawdziwego typu, trafia do `public/uploads/audio/` albo `public/uploads/covers/`. **W bazie zapisujemy tylko ścieżkę** (`loops.audio_path`, `loops.cover_path`).
+- nginx nie wykona żadnego pliku `.php` z `public/uploads/` (PHP uruchamia tylko `index.php`). Folder jest poza Gitem (`.gitignore`).
+- Zapis pętli i plików jest w jednej transakcji, a usunięcie pętli albo konta przez admina kasuje też pliki z dysku.
+- Znane ograniczenie: odsłuch jest publiczny (gość może słuchać pętli), więc znając adres pliku z odtwarzacza, da się pobrać WAV z pominięciem `/loops/{id}/download`. Pełna ochrona wymagałaby osobnego podglądu MP3 w niskiej jakości.
 
 ## E-mail i CRON
 ### Mail po rejestracji (PHPMailer + Mailpit)
