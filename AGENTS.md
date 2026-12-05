@@ -38,13 +38,15 @@ Obecnie:
 - `src/Routing.php` - dopasowanie tras i uruchamianie kontrolerów (`get`, `post`, `patch`, `delete`).
 - `src/controllers/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
   Mapowanie jest ustawione w `composer.json`.
-- `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról): prywatne pola
-  i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
+- `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról, `Collab` ze stałymi statusów):
+  prywatne pola i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
   `audioPath` / `coverPath` i listy dozwolonych `GENRES` / `KEYS`; format (mp3/wav) wynika z rozszerzenia pliku.
+  `Collab` może nie mieć autora (`userId` = null po usunięciu konta - "Deleted account").
 - `src/Repository/` - repozytoria w namespace `App\Repository`, dziedziczą po `Repository`
   (`transaction()` - kilka operacji w jednej transakcji). Cały SQL jest tutaj (prepared statements),
   wiersze z bazy mapujemy na encje. `LoopRepository` czyta z widoku `loop_details` (pętla + nazwa autora).
-  `LoopFilter` - sprawdzone filtry listy pętli z adresu; `FavoriteRepository` - tabela `favorites`.
+  `LoopFilter` - sprawdzone filtry listy pętli z adresu; `FavoriteRepository` - tabela `favorites`;
+  `CollabRepository` czyta z widoku `collab_details`, decyzja `review()` zmienia tylko collab w stanie `pending`.
 - `src/Database.php` + `config.php` - połączenie PDO z PostgreSQL. Dane logowania z `.env`
   (przez `environment` usługi `php` w `docker-compose.yaml`), połączenie otwierane przy pierwszym zapytaniu.
 - Zależności (repozytoria) tworzymy w `public/index.php` i przekazujemy kontrolerom przez fabryki w `Routing`.
@@ -52,9 +54,9 @@ Obecnie:
   `session_cache_limiter('nocache')` = `Cache-Control: no-store`, więc Wstecz po wylogowaniu nie pokaże strony).
   W sesji trzymamy tylko `user_id`, `user_name` i `csrf_token`. Roli nie trzymamy w sesji - zawsze czytamy ją z bazy.
 - `AppController` - wspólne metody: `isPost()`, `redirect()` (303), `requireLogin()`, `requireUser()`,
-  `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`.
-  `render()` dodaje do każdego widoku `csrfToken` i `currentUserName`.
-- `ApiController` - baza kontrolerów `/api/...`: `json()`, `noContent()` (204). Nadpisuje `unauthorized()` (401 zamiast
+  `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`,
+  `isPostTooLarge()` (formularz z plikami większy niż post_max_size). `render()` dodaje do każdego widoku `csrfToken` i `currentUserName`.
+- `ApiController` - baza kontrolerów `/api/...`: `json()`, `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
   przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
   więc te same `requireUser()` / `requireCsrfToken()` działają w API.
 - `LoopApiController` - `GET /api/loops` (filtry z query, `LoopFilter`, zła wartość = 400) oraz
@@ -70,15 +72,22 @@ Obecnie:
   rozszerzenie, rozmiar; zapisuje pod losową nazwą do `public/uploads/audio|covers`, kasuje pliki).
 - `LoopController` - lista (`/loops`), szczegóły, upload (`/loops/new`: limit Startera w PHP, zapis pętli
   i plików w transakcji) i pobieranie (`/loops/{id}/download`: Starter tylko MP3 i własne pliki).
+  Na stronie pętli autor widzi wszystkie collaby, pozostali tylko zaakceptowane.
+- `CollabController` - `/loops/{id}/collab`: wysłanie collabu (nie do własnej pętli, jeden oczekujący na osobę,
+  plik przez `UploadService` do `public/uploads/collabs`, zapis w transakcji).
+- `CollabApiController` - `PATCH /api/collabs/{id}` z `{"status": "accepted"|"rejected"}`: decyzja autora pętli
+  (403 dla innych, 422 gdy już oceniony). Przyciski obsługuje `loops.js`.
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
-- `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli (razem z plikami na dysku).
+- `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli (razem z plikami pętli i jej collabów).
   Admin nie zmienia ani nie usuwa siebie.
 - `src/Data/LoopCatalog.php` - tymczasowe dane testowe (stemy, komentarze), których nie ma jeszcze w bazie.
 - `docker/db/init.sql` - schemat bazy, wykonywany automatycznie przy pierwszym starcie z pustym wolumenem.
-  Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera) i widok `loop_details`.
+  Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera), widoki `loop_details`
+  i `collab_details` oraz indeks częściowy `collabs_one_pending_idx`. `collabs.user_id` ma `ON DELETE SET NULL`, reszta FK `CASCADE`.
   Tam też trafi eksport bazy do `.sql`.
 - `scripts/seed-users.php` - konta demo (starter, pro, admin; hasło w README). Uruchamiamy przed `seed-loops.php`.
-- `scripts/seed-loops.php` - 5 przykładowych pętli (4 Startera, 1 Pro) z wygenerowanym WAV i okładką PNG.
+- `scripts/seed-loops.php` - 5 przykładowych pętli (4 Startera, 1 Pro) z wygenerowanym WAV i okładką PNG
+  oraz 3 collaby (zaakceptowany i oczekujący od Pro, oczekujący od Startera).
 - `public/uploads/` - pliki użytkowników (poza Gitem); nginx nie wykona tu PHP.
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
   Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
@@ -87,13 +96,12 @@ Obecnie:
   bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `forms.js` (`data-match` dla powtórzenia
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
-  przycisk ulubionych z `partials/favorite-button.html.php`; teksty w `<main data-messages>`).
+  przycisk ulubionych z `partials/favorite-button.html.php`, decyzja o collabach przez PATCH; teksty w `<main data-messages>`).
 - `docker/` - Dockerfile dla nginx, php i bazy. nginx: HTTP przekierowuje na HTTPS (certyfikat self-signed
   tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`.
 
 Planowane (jeszcze ich nie ma):
 - `lang/` - tłumaczenia `pl.php` i `en.php`.
-- collaby (tabela `collabs`, wysyłanie i akceptacja przez Fetch).
 - plik crona i skrypt newslettera.
 - `tests/` - testy PHPUnit.
 
