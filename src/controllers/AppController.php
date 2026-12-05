@@ -58,6 +58,13 @@ abstract class AppController
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     }
 
+    // formularz z plikami większy niż post_max_size: PHP odrzuca wtedy wszystkie dane (także token CSRF),
+    // więc zamiast mylącego "formularz wygasł" pokazujemy komunikat o rozmiarze
+    protected function isPostTooLarge(): bool
+    {
+        return $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+    }
+
     // 303 See Other - po POST przeglądarka przechodzi na GET (wzorzec Post/Redirect/Get),
     // więc odświeżenie strony nie wyśle formularza ponownie
     protected function redirect(string $path): never

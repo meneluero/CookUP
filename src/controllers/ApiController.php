@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use JsonException;
+
 /*
  Baza kontrolerów API (adresy /api/...). Odpowiada JSON-em zamiast widokiem HTML.
  Używa tych samych zabezpieczeń co AppController (requireUser, requireRole, requireCsrfToken),
@@ -25,6 +27,22 @@ abstract class ApiController extends AppController
     {
         http_response_code(204);
         exit;
+    }
+
+    // dane wysłane przez fetch() jako JSON (np. {"status": "accepted"}); zły JSON albo nie obiekt = 400
+    protected function jsonBody(): array
+    {
+        try {
+            $data = json_decode((string) file_get_contents('php://input'), true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $data = null;
+        }
+
+        if (!is_array($data)) {
+            $this->json(['error' => 'The request body must be a JSON object.'], 400);
+        }
+
+        return $data;
     }
 
     // 401 - nie wiemy, kim jest użytkownik (brak logowania)
