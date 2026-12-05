@@ -16,6 +16,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - [Uruchomienie](#uruchomienie)
 - [Bezpieczeństwo](#bezpieczeństwo)
 - [Upload plików](#upload-plików)
+- [Collaby](#collaby)
 - [E-mail i CRON](#e-mail-i-cron)
 - [Dostępność (WCAG)](#dostępność-wcag)
 - [Testy](#testy)
@@ -93,6 +94,7 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 | GET | `/loops/{id}` | wszyscy | szczegóły pętli: okładka, odtwarzacz (404 dla nieistniejącego id) |
 | GET, POST | `/loops/new` | zalogowany | upload pętli (Starter maks. 5, przy limicie POST daje 403) |
 | GET | `/loops/{id}/download` | zalogowany | pobranie pliku; Starter tylko MP3 i własne pliki, cudzy WAV daje 403 |
+| GET, POST | `/loops/{id}/collab` | zalogowany, nie autor pętli | wysłanie collabu (plik audio + wiadomość); do własnej pętli 403, drugi oczekujący 409 |
 | GET | `/pricing` | wszyscy | plany, przycisk zależy od roli |
 | POST | `/pricing/upgrade` | Starter | zmiana roli na Pro, bez płatności |
 | GET, POST | `/login` | gość | logowanie |
@@ -106,9 +108,10 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 | GET | `/api/loops` | wszyscy | JSON z listą pętli; filtry: `genre`, `bpm_min`, `bpm_max` (40-300), `key`, `q`, `sort` (`latest`, `bpm_asc`, `bpm_desc`, `title`), `favorites=1` (tylko zalogowany) |
 | POST | `/api/loops/{id}/favorite` | zalogowany | dodanie do ulubionych: 201, albo 200 gdy pętla już była w ulubionych |
 | DELETE | `/api/loops/{id}/favorite` | zalogowany | usunięcie z ulubionych: 204 bez treści |
+| PATCH | `/api/collabs/{id}` | autor pętli | decyzja o collabie: JSON `{"status": "accepted"}` albo `"rejected"`, odpowiedź 200 |
 
 - Uprawnienia sprawdza serwer na początku każdej akcji. Gość na stronie dla zalogowanych trafia na `/login` (303), a zalogowany bez wymaganej roli dostaje **403**.
-- API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra, **401** brak logowania, **403** zły token CSRF, **404** nieistniejąca pętla (albo pętli nie ma w ulubionych).
+- API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra albo niepoprawny JSON, **401** brak logowania, **403** zły token CSRF albo collab cudzej pętli, **404** nieistniejąca pętla albo collab (albo pętli nie ma w ulubionych), **422** zły status albo collab już oceniony.
 - Rola jest czytana z bazy przy każdym żądaniu, więc zmiana roli w panelu admina działa od razu.
 - Każdy formularz POST wymaga tokenu CSRF (bez niego 403). `{id}` przyjmuje tylko cyfry, a nieistniejące id daje 404.
 
@@ -147,6 +150,17 @@ erDiagram
     }
     USERS ||--o{ FAVORITES : "dodaje do ulubionych"
     LOOPS ||--o{ FAVORITES : "jest w ulubionych"
+    COLLABS {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint loop_id FK "loops.id, ON DELETE CASCADE, indeks"
+        bigint user_id FK "users.id, NULL, ON DELETE SET NULL, indeks"
+        varchar audio_path "NOT NULL, ścieżka w public/uploads/collabs"
+        varchar message "NULL, max 500"
+        varchar status "NOT NULL, DEFAULT pending, CHECK pending/accepted/rejected"
+        timestamptz created_at "NOT NULL, DEFAULT now"
+    }
+    LOOPS ||--o{ COLLABS : "dostaje collaby"
+    USERS |o--o{ COLLABS : "wysyła"
     FAILED_LOGINS {
         bigint id PK "GENERATED ALWAYS AS IDENTITY"
         varchar email "NOT NULL, indeks z attempted_at, bez FK (także nieistniejące konta)"
@@ -155,7 +169,10 @@ erDiagram
     }
 ```
 
-Akcje na referencjach (`ON DELETE CASCADE`): usunięcie konta usuwa jego pętle, a usunięcie pętli albo konta - wpisy w `favorites`.
+Akcje na referencjach:
+- `ON DELETE CASCADE` - usunięcie konta usuwa jego pętle; usunięcie pętli usuwa jej collaby i wpisy w `favorites`.
+- `ON DELETE SET NULL` (`collabs.user_id`) - gdy współtwórca usunie konto, jego collab zostaje przy cudzej pętli (np. zaakceptowana wersja), a jako autor pokazuje się „Deleted account”.
+- Indeks unikalny częściowy `collabs_one_pending_idx` (`WHERE status = 'pending'`) - jedna osoba ma najwyżej jeden oczekujący collab przy danej pętli.
 
 ### Widok, funkcja, wyzwalacz, transakcja
 | Obiekt | Co robi | Gdzie go używamy |
@@ -163,17 +180,14 @@ Akcje na referencjach (`ON DELETE CASCADE`): usunięcie konta usuwa jego pętle,
 | Widok `loop_details` | pętla razem z nazwą autora (`JOIN users`) | `LoopRepository` czyta listy i szczegóły pętli z widoku zamiast z tabeli |
 | Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 / 5 loops used”) |
 | Wyzwalacz `loops_starter_limit` (`BEFORE INSERT ON loops`) | Starter może mieć najwyżej 5 pętli; blokuje wiersz autora (`FOR UPDATE`), więc dwa równoległe uploady nie obejdą limitu | każdy `INSERT INTO loops`, także z pominięciem aplikacji (PHP sprawdza limit wcześniej, z czytelnym komunikatem) |
-| Transakcja (`Repository::transaction()`) | zapis pętli i przeniesienie obu plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`); przy błędzie baza się cofa, a zapisane pliki są kasowane |
+| Widok `collab_details` | collab z nazwą autora oraz tytułem i właścicielem pętli (`JOIN loops`, `LEFT JOIN users` - autor może być usunięty) | `CollabRepository`: collaby na stronie pętli, przychodzące i wysłane na profilu, sprawdzenie autora pętli przy decyzji |
+| Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`) i wysłanie collabu (`CollabController::send()`); przy błędzie baza się cofa, a zapisane pliki są kasowane |
 
 Sprawdzenie wyzwalacza (konto demo Starter ma 4 pętle, więc po jednym uploadzie ma 5):
 ```bash
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT email, user_loop_count(id) FROM users"'
 ```
 
-<!-- TODO: docelowe relacje, dodawane razem z kolejnymi funkcjami:
-    LOOPS ||--o{ COLLABS : receives
-    USERS ||--o{ COLLABS : sends
--->
 
 Schemat bazy: `docker/db/init.sql` - PostgreSQL wykonuje go automatycznie przy pierwszym starcie z pustym wolumenem.
 Eksport bazy do pliku .sql: <!-- TODO -->
@@ -185,7 +199,7 @@ docker compose up --build -d
 docker compose exec php composer install
 # konta demo, po jednym dla każdej roli (uruchomienie drugi raz niczego nie dubluje)
 docker compose exec php php scripts/seed-users.php
-# przykładowe pętle z wygenerowanymi plikami WAV i okładkami (potrzebują kont demo, też bez dublowania)
+# przykładowe pętle i collaby z wygenerowanymi plikami WAV i okładkami (potrzebują kont demo, też bez dublowania)
 docker compose exec php php scripts/seed-loops.php
 ```
 
@@ -194,8 +208,8 @@ Hasło do wszystkich kont: `demo1234`
 
 | Rola | E-mail | Co można pokazać |
 |---|---|---|
-| Starter | `starter@cookup.test` | ma 4 pętle: jeden upload przejdzie (5/5), kolejny zablokuje limit; cudzego WAV nie pobierze (403); Upgrade na Pro; wejście na `/admin` kończy się 403 |
-| Pro | `pro@cookup.test` | plan Pro oznaczony jako obecny, pobieranie WAV, upload bez limitu |
+| Starter | `starter@cookup.test` | ma 4 pętle: jeden upload przejdzie (5/5), kolejny zablokuje limit; cudzego WAV nie pobierze (403); przy pętli „Tokyo Rain” czeka collab od Pro do akceptacji; Upgrade na Pro; wejście na `/admin` kończy się 403 |
+| Pro | `pro@cookup.test` | plan Pro oznaczony jako obecny, pobieranie WAV, upload bez limitu; przy jego pętli czeka collab od Startera |
 | Admin | `admin@cookup.test` | panel admina (link na profilu): zmiana ról, usuwanie kont i pętli |
 
 Podgląd tabeli w bazie:
@@ -256,6 +270,13 @@ Znane ograniczenia:
 - nginx nie wykona żadnego pliku `.php` z `public/uploads/` (PHP uruchamia tylko `index.php`). Folder jest poza Gitem (`.gitignore`).
 - Zapis pętli i plików jest w jednej transakcji, a usunięcie pętli albo konta przez admina kasuje też pliki z dysku.
 - Znane ograniczenie: odsłuch jest publiczny (gość może słuchać pętli), więc znając adres pliku z odtwarzacza, da się pobrać WAV z pominięciem `/loops/{id}/download`. Pełna ochrona wymagałaby osobnego podglądu MP3 w niskiej jakości.
+
+## Collaby
+1. Zalogowany producent (nie autor pętli) otwiera `/loops/{id}/collab`, wgrywa swoją wersję (MP3/WAV do 15 MB, ten sam `UploadService` co przy pętlach) i dopisuje wiadomość.
+2. Collab trafia do bazy ze statusem `pending`; zapis wiersza i pliku jest w jednej transakcji.
+3. Autor pętli widzi na jej stronie oczekujące collaby z odtwarzaczem i przyciskami „Accept” i „Reject”. Kliknięcie wysyła `PATCH /api/collabs/{id}` (Fetch, JSON) i zmienia status bez przeładowania strony.
+4. Zapytanie `UPDATE ... WHERE status = 'pending'` zmienia status tylko raz - druga decyzja (np. z drugiej karty) dostaje 422.
+5. Zaakceptowane collaby widzą i słyszą wszyscy pod pętlą. Na profilu są tabele „Incoming” (collaby do moich pętli) i „Sent” (moje collaby), ze statusem.
 
 ## E-mail i CRON
 ### Mail po rejestracji (PHPMailer + Mailpit)
