@@ -606,6 +606,41 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   background-color: var(--color-surface);
 }
 
+.notice--error {
+  border-left-color: var(--color-danger-text);
+}
+
+.notice ul {
+  margin: 0;
+  padding-left: var(--space-2);
+}
+
+/* ---------- Upload petli ---------- */
+.upload-form {
+  display: grid;
+  align-items: start; /* pola w jednym rzedzie nie rozciagaja sie do wysokosci sasiada z dluzsza podpowiedzia */
+  gap: var(--space-2);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* okladka i odtwarzacz na stronie petli */
+.loop-cover {
+  display: block;
+  width: min(100%, 18rem);
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.loop-audio {
+  display: block;
+  width: min(100%, 32rem);
+}
+
 /* ---------- Panel admina ----------
    Wiersze uzywaja tego samego wygladu co karty petli (.row-card). */
 .row-note {
@@ -835,6 +870,15 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
   .filters-form .genres,
   .filters-form .filters-actions {
+    grid-column: 1 / -1;
+  }
+
+  /* formularz uploadu w dwoch kolumnach, tytul, opis i przycisk na cala szerokosc */
+  .upload-form {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .field--wide {
     grid-column: 1 / -1;
   }
 
