@@ -39,9 +39,11 @@ Obecnie:
 - `src/controllers/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
   Mapowanie jest ustawione w `composer.json`.
 - `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról): prywatne pola
-  i gettery. Kontrolery przekazują do widoków encje, nie tablice.
-- `src/Repository/` - repozytoria w namespace `App\Repository`, dziedziczą po `Repository`.
-  Cały SQL jest tutaj (prepared statements), wiersze z bazy mapujemy na encje.
+  i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
+  `audioPath` / `coverPath` i listy dozwolonych `GENRES` / `KEYS`; format (mp3/wav) wynika z rozszerzenia pliku.
+- `src/Repository/` - repozytoria w namespace `App\Repository`, dziedziczą po `Repository`
+  (`transaction()` - kilka operacji w jednej transakcji). Cały SQL jest tutaj (prepared statements),
+  wiersze z bazy mapujemy na encje. `LoopRepository` czyta z widoku `loop_details` (pętla + nazwa autora).
   `LoopFilter` - sprawdzone filtry listy pętli z adresu; `FavoriteRepository` - tabela `favorites`.
 - `src/Database.php` + `config.php` - połączenie PDO z PostgreSQL. Dane logowania z `.env`
   (przez `environment` usługi `php` w `docker-compose.yaml`), połączenie otwierane przy pierwszym zapytaniu.
@@ -64,14 +66,20 @@ Obecnie:
   Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
   błąd poczty idzie do logu i daje `?mail=failed`, konto zostaje zapisane.
 - `src/Service/` - serwisy w namespace `App\Service`: `MailService` (PHPMailer, SMTP z `config.php`,
-  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025).
+  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025) i `UploadService` (sprawdza plik: finfo,
+  rozszerzenie, rozmiar; zapisuje pod losową nazwą do `public/uploads/audio|covers`, kasuje pliki).
+- `LoopController` - lista (`/loops`), szczegóły, upload (`/loops/new`: limit Startera w PHP, zapis pętli
+  i plików w transakcji) i pobieranie (`/loops/{id}/download`: Starter tylko MP3 i własne pliki).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
-- `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli. Admin nie zmienia ani nie usuwa siebie.
+- `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli (razem z plikami na dysku).
+  Admin nie zmienia ani nie usuwa siebie.
 - `src/Data/LoopCatalog.php` - tymczasowe dane testowe (stemy, komentarze), których nie ma jeszcze w bazie.
 - `docker/db/init.sql` - schemat bazy, wykonywany automatycznie przy pierwszym starcie z pustym wolumenem.
+  Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera) i widok `loop_details`.
   Tam też trafi eksport bazy do `.sql`.
-- `scripts/seed-loops.php` - przykładowe pętle dodawane przez `LoopRepository`.
-- `scripts/seed-users.php` - konta demo (starter, pro, admin; hasło w README).
+- `scripts/seed-users.php` - konta demo (starter, pro, admin; hasło w README). Uruchamiamy przed `seed-loops.php`.
+- `scripts/seed-loops.php` - 5 przykładowych pętli (4 Startera, 1 Pro) z wygenerowanym WAV i okładką PNG.
+- `public/uploads/` - pliki użytkowników (poza Gitem); nginx nie wykona tu PHP.
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
   Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
 - `public/css/style.css` - jeden wspólny arkusz, zmienne w `:root`, podejście mobile first.
@@ -85,7 +93,7 @@ Obecnie:
 
 Planowane (jeszcze ich nie ma):
 - `lang/` - tłumaczenia `pl.php` i `en.php`.
-- `public/uploads/` - pliki użytkowników, z blokadą wykonywania PHP w nginx.
+- collaby (tabela `collabs`, wysyłanie i akceptacja przez Fetch).
 - plik crona i skrypt newslettera.
 - `tests/` - testy PHPUnit.
 
@@ -105,7 +113,7 @@ Planowane (jeszcze ich nie ma):
 - Start (w terminalu WSL, w katalogu projektu): `docker compose up --build -d`
 - Aplikacja: https://localhost (http://localhost:8080 przekierowuje), Mailpit: http://localhost:8025 (domyślne porty).
   Testy curl z flagą `-k` (certyfikat self-signed). Błędy PHP nie są wyświetlane - są w `docker compose logs php`.
-- Dane przykładowe: `docker compose exec -T php php scripts/seed-loops.php` i `scripts/seed-users.php`
+- Dane przykładowe (w tej kolejności): `docker compose exec -T php php scripts/seed-users.php`, potem `scripts/seed-loops.php`
 - Baza (psql): `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
 - Sprawdzenie składni: `docker compose exec -T php php -l ścieżka/do/pliku.php`
 - Testy (jak już będą): `docker compose exec -T php vendor/bin/phpunit`
