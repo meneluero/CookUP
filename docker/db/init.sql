@@ -100,3 +100,31 @@ CREATE OR REPLACE VIEW loop_details AS
 SELECT loops.*, users.name AS producer
 FROM loops
 JOIN users ON users.id = loops.user_id;
+
+-- collaby: plik audio innego użytkownika dołączony do pętli, z decyzją autora pętli (status)
+CREATE TABLE IF NOT EXISTS collabs (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- usunięta pętla zabiera swoje collaby
+    loop_id BIGINT NOT NULL REFERENCES loops (id) ON DELETE CASCADE,
+    -- usunięte konto współtwórcy: collab zostaje przy pętli (np. zaakceptowana wersja), tylko bez autora
+    user_id BIGINT NULL REFERENCES users (id) ON DELETE SET NULL,
+    audio_path VARCHAR(255) NOT NULL,
+    message VARCHAR(500) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT collabs_status_check CHECK (status IN ('pending', 'accepted', 'rejected'))
+);
+
+CREATE INDEX IF NOT EXISTS collabs_loop_id_idx ON collabs (loop_id);
+CREATE INDEX IF NOT EXISTS collabs_user_id_idx ON collabs (user_id);
+
+-- indeks unikalny CZĘŚCIOWY: jedna osoba ma najwyżej jeden oczekujący collab przy danej pętli
+CREATE UNIQUE INDEX IF NOT EXISTS collabs_one_pending_idx ON collabs (loop_id, user_id) WHERE status = 'pending';
+
+-- WIDOK: collab z nazwą autora oraz tytułem i właścicielem pętli. Czytają z niego strona pętli,
+-- profil (przychodzące i wysłane) i akceptacja. LEFT JOIN, bo autor mógł usunąć konto (user_id = NULL).
+CREATE OR REPLACE VIEW collab_details AS
+SELECT collabs.*, users.name AS author_name, loops.title AS loop_title, loops.user_id AS loop_owner_id
+FROM collabs
+JOIN loops ON loops.id = collabs.loop_id
+LEFT JOIN users ON users.id = collabs.user_id;
