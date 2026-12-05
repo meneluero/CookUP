@@ -12,9 +12,12 @@ use PDO;
 // Cały SQL dotyczący pętli. Dane wychodzą stąd jako encje Loop, nie tablice.
 final class LoopRepository extends Repository
 {
+    // czytamy z widoku loop_details (pętla + nazwa autora); alias "loops", więc reszta SQL się nie zmienia
+    private const SOURCE = 'loop_details AS loops';
+
     // z nazwą tabeli, bo przy JOIN z favorites kolumna created_at byłaby niejednoznaczna
-    private const COLUMNS = 'loops.id, loops.title, loops.producer, loops.genre, loops.bpm, loops.musical_key,
-        loops.duration_seconds, loops.description, loops.created_at, loops.updated_at';
+    private const COLUMNS = 'loops.id, loops.user_id, loops.title, loops.genre, loops.bpm, loops.musical_key,
+        loops.audio_path, loops.cover_path, loops.description, loops.producer, loops.created_at, loops.updated_at';
 
     // ?sort= z adresu -> ORDER BY; do SQL trafia tylko tekst z tej listy, nigdy wartość od użytkownika
     private const ORDER_BY = [
@@ -31,10 +34,33 @@ final class LoopRepository extends Repository
     {
         // stałe zapytanie bez danych z zewnątrz - wystarczy query()
         $statement = $this->connection()->query(
-            'SELECT ' . self::COLUMNS . ' FROM loops ORDER BY created_at DESC, id DESC'
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE . ' ORDER BY loops.created_at DESC, loops.id DESC'
         );
 
         return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    /**
+     * @return list<Loop> pętle jednego autora, od najnowszych
+     */
+    public function findByUser(int $userId): array
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE
+            . ' WHERE loops.user_id = :user_id ORDER BY loops.created_at DESC, loops.id DESC'
+        );
+        $statement->execute(['user_id' => $userId]);
+
+        return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    // liczy funkcja w bazie (user_loop_count) - ta sama, której używa wyzwalacz limitu Startera
+    public function countByUser(int $userId): int
+    {
+        $statement = $this->connection()->prepare('SELECT user_loop_count(:user_id)');
+        $statement->execute(['user_id' => $userId]);
+
+        return (int) $statement->fetchColumn();
     }
 
     /**
@@ -86,7 +112,7 @@ final class LoopRepository extends Repository
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $statement = $this->connection()->prepare(
-            'SELECT ' . self::COLUMNS . ' FROM loops' . $join . $where
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE . $join . $where
             . ' ORDER BY ' . self::ORDER_BY[$filter->sort]
         );
         $statement->execute($parameters);
@@ -115,7 +141,7 @@ final class LoopRepository extends Repository
     public function find(int $id): ?Loop
     {
         $statement = $this->connection()->prepare(
-            'SELECT ' . self::COLUMNS . ' FROM loops WHERE id = :id'
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE . ' WHERE loops.id = :id'
         );
         $statement->execute(['id' => $id]);
 
@@ -124,41 +150,30 @@ final class LoopRepository extends Repository
         return $row === false ? null : $this->mapRowToLoop($row);
     }
 
+    // wyzwalacz loops_starter_limit może odrzucić INSERT (6. pętla Startera) - wtedy leci PDOException
     public function save(Loop $loop): void
     {
         if ($loop->getId() !== null) {
-            throw new InvalidArgumentException('Loop is already saved - use update().');
+            throw new InvalidArgumentException('Loop is already saved.');
         }
 
         $statement = $this->connection()->prepare(
-            'INSERT INTO loops (title, producer, genre, bpm, musical_key, duration_seconds, description)
-             VALUES (:title, :producer, :genre, :bpm, :musical_key, :duration_seconds, :description)
+            'INSERT INTO loops (user_id, title, genre, bpm, musical_key, audio_path, cover_path, description)
+             VALUES (:user_id, :title, :genre, :bpm, :musical_key, :audio_path, :cover_path, :description)
              RETURNING id'
         );
-        $statement->execute($this->toParameters($loop));
+        $statement->execute([
+            'user_id' => $loop->getUserId(),
+            'title' => $loop->getTitle(),
+            'genre' => $loop->getGenre(),
+            'bpm' => $loop->getBpm(),
+            'musical_key' => $loop->getMusicalKey(),
+            'audio_path' => $loop->getAudioPath(),
+            'cover_path' => $loop->getCoverPath(),
+            'description' => $loop->getDescription(),
+        ]);
 
         $loop->setId((int) $statement->fetchColumn());
-    }
-
-    public function update(Loop $loop): void
-    {
-        if ($loop->getId() === null) {
-            throw new InvalidArgumentException('Cannot update a loop without an id.');
-        }
-
-        $statement = $this->connection()->prepare(
-            'UPDATE loops
-             SET title = :title,
-                 producer = :producer,
-                 genre = :genre,
-                 bpm = :bpm,
-                 musical_key = :musical_key,
-                 duration_seconds = :duration_seconds,
-                 description = :description,
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id'
-        );
-        $statement->execute(['id' => $loop->getId()] + $this->toParameters($loop));
     }
 
     public function delete(int $id): void
@@ -168,35 +183,21 @@ final class LoopRepository extends Repository
     }
 
     /**
-     * @return array<string, int|string|null>
-     */
-    private function toParameters(Loop $loop): array
-    {
-        return [
-            'title' => $loop->getTitle(),
-            'producer' => $loop->getProducer(),
-            'genre' => $loop->getGenre(),
-            'bpm' => $loop->getBpm(),
-            'musical_key' => $loop->getMusicalKey(),
-            'duration_seconds' => $loop->getDurationSeconds(),
-            'description' => $loop->getDescription(),
-        ];
-    }
-
-    /**
      * @param array<string, mixed> $row
      */
     private function mapRowToLoop(array $row): Loop
     {
         return new Loop(
             id: (int) $row['id'],
+            userId: (int) $row['user_id'],
             title: (string) $row['title'],
-            producer: (string) $row['producer'],
             genre: (string) $row['genre'],
             bpm: (int) $row['bpm'],
             musicalKey: (string) $row['musical_key'],
-            durationSeconds: (int) $row['duration_seconds'],
+            audioPath: (string) $row['audio_path'],
+            coverPath: (string) $row['cover_path'],
             description: $row['description'] === null ? null : (string) $row['description'],
+            producer: (string) $row['producer'],
             createdAt: new DateTimeImmutable((string) $row['created_at']),
             updatedAt: new DateTimeImmutable((string) $row['updated_at']),
         );

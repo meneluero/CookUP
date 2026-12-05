@@ -41,7 +41,10 @@
                 <a href="#">Drafts</a>
                 <a href="#">Analytics</a>
             </nav>
-            <a href="#">Upload new loop</a>
+            <a href="/loops/new" class="button button--primary">Upload a loop</a>
+            <?php if ($loopLimit !== null): ?>
+                <p><?= count($loops) ?> / <?= $loopLimit ?> loops used on the Starter plan</p>
+            <?php endif; ?>
 
             <form action="/profile" method="get" role="search">
                 <label for="catalog-search">Search my catalog by title, key or tag</label>
@@ -56,7 +59,7 @@
                         <th scope="col">Track &amp; stem title</th>
                         <th scope="col">Technical profile</th>
                         <th scope="col">Genre</th>
-                        <th scope="col">Length</th>
+                        <th scope="col">Format</th>
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
@@ -66,24 +69,12 @@
                             <th scope="row"><a href="/loops/<?= $loop->getId() ?>"><?= htmlspecialchars($loop->getTitle()) ?></a></th>
                             <td><?= $loop->getBpm() ?> BPM • <?= htmlspecialchars($loop->getMusicalKey()) ?></td>
                             <td><?= htmlspecialchars($loop->getGenre()) ?></td>
-                            <td><time datetime="PT<?= $loop->getDurationSeconds() ?>S"><?= $loop->getFormattedDuration() ?></time></td>
-                            <td>
-                                <a href="#">Edit</a>
-                                <a href="#">Download</a>
-                            </td>
+                            <td><?= strtoupper($loop->getAudioFormat()) ?></td>
+                            <td><a href="/loops/<?= $loop->getId() ?>/download">Download<span class="visually-hidden"> <?= htmlspecialchars($loop->getTitle()) ?></span></a></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
-        </section>
-
-        <section aria-labelledby="upload-heading">
-            <h2 id="upload-heading">Quick multi-track stem import</h2>
-            <form action="#" method="post" enctype="multipart/form-data">
-                <label for="stems">Drop multi-track stems or ZIP (.wav, .mid up to 2GB)</label>
-                <input type="file" id="stems" name="stems[]" accept=".wav,.mid,.zip" multiple>
-                <button type="submit">Upload</button>
-            </form>
         </section>
     </main>
 

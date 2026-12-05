@@ -78,8 +78,6 @@
             field('bpm').textContent = loop.bpm;
             field('key').textContent = loop.key;
             field('genre').textContent = loop.genre;
-            field('duration').dateTime = `PT${loop.durationSeconds}S`;
-            field('duration').textContent = loop.duration;
             field('details').href = `/loops/${loop.id}`;
 
             // tytuł dla czytnika ekranu, żeby przyciski brzmiały np. "Favorite Velvet Guitar Lick"

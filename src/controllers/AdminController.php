@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Loop;
 use App\Entity\User;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
+use App\Service\UploadService;
 
 // Panel admina. Każda akcja zaczyna się od requireRole(), więc ręczne wywołanie
 // adresu przez kogoś innego niż admin kończy się 403 (gość trafia na logowanie).
@@ -22,6 +24,7 @@ final class AdminController extends AppController
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly LoopRepository $loopRepository,
+        private readonly UploadService $uploadService,
     ) {
     }
 
@@ -58,8 +61,13 @@ final class AdminController extends AppController
     public function deleteUser(int $id): void
     {
         $user = $this->findOtherUser($id);
+        // pętle konta znikną z bazy przez ON DELETE CASCADE, ale ich pliki na dysku trzeba skasować samemu
+        $loops = $this->loopRepository->findByUser($user->getId());
 
         $this->userRepository->delete($user->getId());
+        foreach ($loops as $loop) {
+            $this->deleteFiles($loop);
+        }
         $this->redirect('/admin?done=user-deleted');
     }
 
@@ -68,13 +76,22 @@ final class AdminController extends AppController
         $this->requireRole($this->userRepository, User::ROLE_ADMIN);
         $this->requireCsrfToken();
 
-        if ($this->loopRepository->find($id) === null) {
+        $loop = $this->loopRepository->find($id);
+
+        if ($loop === null) {
             $this->renderNotFound();
             exit;
         }
 
         $this->loopRepository->delete($id);
+        $this->deleteFiles($loop);
         $this->redirect('/admin?done=loop-deleted');
+    }
+
+    private function deleteFiles(Loop $loop): void
+    {
+        $this->uploadService->delete($loop->getAudioPath());
+        $this->uploadService->delete($loop->getCoverPath());
     }
 
     // wspólny początek akcji na koncie: admin + CSRF + konto istnieje + to nie jest własne konto

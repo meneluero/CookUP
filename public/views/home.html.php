@@ -36,7 +36,6 @@
                         <th scope="col">Track title / producer</th>
                         <th scope="col">BPM</th>
                         <th scope="col">Key</th>
-                        <th scope="col">Length</th>
                         <th scope="col">Action</th>
                     </tr>
                 </thead>
@@ -49,8 +48,7 @@
                             </th>
                             <td><?= $loop->getBpm() ?></td>
                             <td><?= htmlspecialchars($loop->getMusicalKey()) ?></td>
-                            <td><time datetime="PT<?= $loop->getDurationSeconds() ?>S"><?= $loop->getFormattedDuration() ?></time></td>
-                            <td><a href="/loops/<?= $loop->getId() ?>">Stems</a></td>
+                            <td><a href="/loops/<?= $loop->getId() ?>">Details<span class="visually-hidden"> <?= htmlspecialchars($loop->getTitle()) ?></span></a></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

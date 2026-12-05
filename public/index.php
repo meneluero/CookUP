@@ -16,6 +16,7 @@ use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\MailService;
+use App\Service\UploadService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -44,15 +45,17 @@ $database = new Database();
 $loopRepository = new LoopRepository($database);
 $userRepository = new UserRepository($database);
 $favoriteRepository = new FavoriteRepository($database);
+// pliki użytkowników lądują w public/uploads/ (katalog tego pliku = public/)
+$uploadService = new UploadService(__DIR__);
 
 $routing = new Routing([
     DefaultController::class => static fn (): DefaultController => new DefaultController($loopRepository),
-    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository),
+    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository, $userRepository, $uploadService),
     LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
     ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository),
     SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database), new MailService()),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
-    AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository),
+    AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository, $uploadService),
 ]);
 
 // lista tras to biała lista operacji - nazwy kontrolera ani metody nie bierzemy z adresu URL
@@ -60,7 +63,10 @@ $routing->get('/', DefaultController::class, 'index');
 $routing->get('/pricing', PricingController::class, 'index');
 $routing->post('/pricing/upgrade', PricingController::class, 'upgrade');
 $routing->get('/loops', LoopController::class, 'index');
+$routing->get('/loops/new', LoopController::class, 'upload');
+$routing->post('/loops/new', LoopController::class, 'upload');
 $routing->get('/loops/{id}', LoopController::class, 'show');
+$routing->get('/loops/{id}/download', LoopController::class, 'download');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');

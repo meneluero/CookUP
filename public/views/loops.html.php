@@ -99,7 +99,6 @@
                         <li><span data-field="bpm"></span> BPM</li>
                         <li data-field="key"></li>
                         <li data-field="genre"></li>
-                        <li><time data-field="duration"></time></li>
                     </ul>
                     <div class="actions">
                         <?php $favoriteLoop = null; require __DIR__ . '/partials/favorite-button.html.php'; ?>

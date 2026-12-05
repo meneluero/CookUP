@@ -25,6 +25,20 @@
                 <?php if ($loop->getDescription() !== null): ?>
                     <p><?= htmlspecialchars($loop->getDescription()) ?></p>
                 <?php endif; ?>
+                <img src="<?= htmlspecialchars($loop->getCoverPath()) ?>" alt="Cover art for <?= htmlspecialchars($loop->getTitle()) ?>" width="300" height="300" class="loop-cover">
+                <audio controls preload="metadata" src="<?= htmlspecialchars($loop->getAudioPath()) ?>" class="loop-audio">
+                    <a href="<?= htmlspecialchars($loop->getAudioPath()) ?>">Listen to <?= htmlspecialchars($loop->getTitle()) ?></a>
+                </audio>
+
+                <!-- serwer i tak sprawdza uprawnienia w /loops/{id}/download; tu tylko nie kusimy przyciskiem, który da 403 -->
+                <?php if ($downloadState === 'allowed'): ?>
+                    <a href="/loops/<?= $loop->getId() ?>/download" class="button button--primary">Download <?= strtoupper($loop->getAudioFormat()) ?></a>
+                <?php elseif ($downloadState === 'upgrade'): ?>
+                    <p>WAV downloads are available on the Pro plan. <a href="/pricing">Upgrade to Pro</a></p>
+                <?php else: ?>
+                    <a href="/login" class="button">Sign in to download</a>
+                <?php endif; ?>
+
                 <?php $favoriteLoop = $loop; require __DIR__ . '/partials/favorite-button.html.php'; ?>
                 <p role="status" class="status" data-status></p>
                 <button type="button">Share</button>
@@ -57,8 +71,8 @@
                     <dd><?= htmlspecialchars($loop->getMusicalKey()) ?></dd>
                     <dt>Tempo / meter</dt>
                     <dd><?= $loop->getBpm() ?> BPM, 4/4</dd>
-                    <dt>Length</dt>
-                    <dd><time datetime="PT<?= $loop->getDurationSeconds() ?>S"><?= $loop->getFormattedDuration() ?></time></dd>
+                    <dt>Format</dt>
+                    <dd><?= strtoupper($loop->getAudioFormat()) ?></dd>
                     <dt>Stems included</dt>
                     <dd><?= count($stems) ?> discrete channels</dd>
                     <dt>Licensing &amp; rights</dt>
