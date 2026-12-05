@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Loop;
 use App\Entity\User;
+use App\Repository\CollabRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Service\UploadService;
@@ -25,6 +26,7 @@ final class AdminController extends AppController
         private readonly UserRepository $userRepository,
         private readonly LoopRepository $loopRepository,
         private readonly UploadService $uploadService,
+        private readonly CollabRepository $collabRepository,
     ) {
     }
 
@@ -61,13 +63,15 @@ final class AdminController extends AppController
     public function deleteUser(int $id): void
     {
         $user = $this->findOtherUser($id);
-        // pętle konta znikną z bazy przez ON DELETE CASCADE, ale ich pliki na dysku trzeba skasować samemu
-        $loops = $this->loopRepository->findByUser($user->getId());
+        // pętle konta (i ich collaby) znikną z bazy przez ON DELETE CASCADE, ale pliki na dysku kasujemy sami.
+        // Collaby wysłane przez to konto zostają przy cudzych pętlach (ON DELETE SET NULL), razem z plikami.
+        $files = [];
+        foreach ($this->loopRepository->findByUser($user->getId()) as $loop) {
+            $files = [...$files, ...$this->filesOf($loop)];
+        }
 
         $this->userRepository->delete($user->getId());
-        foreach ($loops as $loop) {
-            $this->deleteFiles($loop);
-        }
+        $this->deleteFiles($files);
         $this->redirect('/admin?done=user-deleted');
     }
 
@@ -83,15 +87,24 @@ final class AdminController extends AppController
             exit;
         }
 
+        $files = $this->filesOf($loop);
+
         $this->loopRepository->delete($id);
-        $this->deleteFiles($loop);
+        $this->deleteFiles($files);
         $this->redirect('/admin?done=loop-deleted');
     }
 
-    private function deleteFiles(Loop $loop): void
+    // pliki pętli i jej collabów - zbieramy je przed usunięciem z bazy, bo CASCADE skasuje też wiersze collabów
+    private function filesOf(Loop $loop): array
     {
-        $this->uploadService->delete($loop->getAudioPath());
-        $this->uploadService->delete($loop->getCoverPath());
+        return [$loop->getAudioPath(), $loop->getCoverPath(), ...$this->collabRepository->findAudioPathsByLoop($loop->getId())];
+    }
+
+    private function deleteFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            $this->uploadService->delete($path);
+        }
     }
 
     // wspólny początek akcji na koncie: admin + CSRF + konto istnieje + to nie jest własne konto

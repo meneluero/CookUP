@@ -97,12 +97,55 @@
             </section>
         </article>
 
-        <aside aria-labelledby="collab-heading">
-            <h2 id="collab-heading">Request stems collab / topline</h2>
-            <p>Send private remix stems, co-production proposals, or vocal topline directly to <?= htmlspecialchars($loop->getProducer()) ?> for joint release review.</p>
-            <a href="/login">Request collaboration</a>
-            <a href="/login">Instant fork</a>
-        </aside>
+        <section aria-labelledby="collabs-heading" class="collabs">
+            <h2 id="collabs-heading">Collabs (<?= count($collabs) ?>)</h2>
+
+            <?php if ($notice !== null): ?>
+                <p role="status" class="notice"><?= htmlspecialchars($notice) ?></p>
+            <?php endif; ?>
+
+            <?php if ($collabState === 'owner'): ?>
+                <p class="row-note">Producers send you their own versions of this loop. Listen and accept the ones you like.</p>
+            <?php elseif ($collabState === 'pending'): ?>
+                <p class="row-note">Your collab for this loop is waiting for review.</p>
+            <?php elseif ($collabState === 'send'): ?>
+                <a href="/loops/<?= $loop->getId() ?>/collab" class="button button--primary">Send a collab</a>
+            <?php else: ?>
+                <a href="/login" class="button">Sign in to send a collab</a>
+            <?php endif; ?>
+
+            <?php if ($collabs === []): ?>
+                <p class="row-note"><?= $isOwner ? 'No collabs yet.' : 'No accepted collabs yet.' ?></p>
+            <?php else: ?>
+                <ul class="row-list">
+                    <?php foreach ($collabs as $collab): ?>
+                        <?php $author = htmlspecialchars($collab->getAuthorName()); ?>
+                        <li class="row-card" data-collab="<?= $collab->getId() ?>">
+                            <div>
+                                <!-- tabindex="-1": po decyzji przyciski znikają, a fokus przechodzi na nagłówek (loops.js) -->
+                                <h3 tabindex="-1">
+                                    <?= $author ?>
+                                    <span class="badge badge--<?= $collab->getStatus() ?>" data-collab-badge><?= ucfirst($collab->getStatus()) ?></span>
+                                </h3>
+                                <?php if ($collab->getMessage() !== null): ?>
+                                    <p class="row-meta"><?= htmlspecialchars($collab->getMessage()) ?></p>
+                                <?php endif; ?>
+                                <audio controls preload="none" src="<?= htmlspecialchars($collab->getAudioPath()) ?>">
+                                    <a href="<?= htmlspecialchars($collab->getAudioPath()) ?>">Listen to the collab from <?= $author ?></a>
+                                </audio>
+                            </div>
+                            <?php if ($isOwner && $collab->isPending()): ?>
+                                <!-- decyzja przez PATCH /api/collabs/{id} (loops.js); serwer i tak sprawdza, czy to autor pętli -->
+                                <div class="row-actions" data-collab-actions>
+                                    <button type="button" class="button button--primary" data-collab-review="accepted">Accept<span class="visually-hidden"> collab from <?= $author ?></span></button>
+                                    <button type="button" class="button button--danger" data-collab-review="rejected">Reject<span class="visually-hidden"> collab from <?= $author ?></span></button>
+                                </div>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
 
         <section aria-labelledby="feedback-heading">
             <h2 id="feedback-heading">Session feedback (<?= count($comments) ?> notes)</h2>

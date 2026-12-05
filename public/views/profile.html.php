@@ -76,6 +76,54 @@
                 </tbody>
             </table>
         </section>
+
+        <section aria-labelledby="collabs-heading">
+            <h2 id="collabs-heading">Collabs</h2>
+
+            <table>
+                <caption>Incoming - collabs sent to your loops</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Loop</th>
+                        <th scope="col">From</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($incomingCollabs as $collab): ?>
+                        <tr>
+                            <th scope="row"><a href="/loops/<?= $collab->getLoopId() ?>#collabs-heading"><?= htmlspecialchars($collab->getLoopTitle()) ?></a></th>
+                            <td><?= htmlspecialchars($collab->getAuthorName()) ?></td>
+                            <td><span class="badge badge--<?= $collab->getStatus() ?>"><?= ucfirst($collab->getStatus()) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if ($incomingCollabs === []): ?>
+                        <tr><td colspan="3">No collabs on your loops yet.</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+
+            <table>
+                <caption>Sent - your collabs to other producers' loops</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Loop</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($sentCollabs as $collab): ?>
+                        <tr>
+                            <th scope="row"><a href="/loops/<?= $collab->getLoopId() ?>#collabs-heading"><?= htmlspecialchars($collab->getLoopTitle()) ?></a></th>
+                            <td><span class="badge badge--<?= $collab->getStatus() ?>"><?= ucfirst($collab->getStatus()) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if ($sentCollabs === []): ?>
+                        <tr><td colspan="2">You have not sent any collabs yet.</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </section>
     </main>
 
     <?php require __DIR__ . '/partials/player.html.php'; ?>

@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-// Dodaje przykładowe pętle do bazy przez aplikację (LoopRepository::save()).
-// Każda pętla dostaje wygenerowany plik WAV (krótki dźwięk) i okładkę PNG - bez cudzych nagrań w repozytorium.
+// Dodaje przykładowe pętle i collaby do bazy przez aplikację (repozytoria).
+// Każdy plik audio to wygenerowany WAV (krótki dźwięk), okładka to PNG - bez cudzych nagrań w repozytorium.
 // Uruchomienie w terminalu WSL, w katalogu projektu (najpierw konta demo):
 //   docker compose exec php php scripts/seed-users.php
 //   docker compose exec php php scripts/seed-loops.php
-// Gdy w tabeli są już pętle, skrypt nic nie robi, żeby nie dublować danych.
+// Pętle i collaby dodaje tylko wtedy, gdy jeszcze ich nie ma, więc skrypt można uruchomić wiele razy.
 
 use App\Database;
+use App\Entity\Collab;
 use App\Entity\Loop;
+use App\Repository\CollabRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 
@@ -21,11 +23,7 @@ const PUBLIC_DIR = __DIR__ . '/../public';
 $database = new Database();
 $loops = new LoopRepository($database);
 $users = new UserRepository($database);
-
-if ($loops->findAll() !== []) {
-    echo "Table loops already has data - nothing to do.\n";
-    exit(0);
-}
+$collabs = new CollabRepository($database);
 
 $starter = $users->findByEmail('starter@cookup.test');
 $pro = $users->findByEmail('pro@cookup.test');
@@ -44,21 +42,47 @@ $samples = [
     [$pro, 'Analog Prophet Brass Stabs', 'Synthwave', 148, 'Bb minor', 'Punchy polysynth brass stabs, great for synthwave and drill.', 233.1, [190, 18, 60]],
 ];
 
-foreach ($samples as [$owner, $title, $genre, $bpm, $key, $description, $frequency, $color]) {
-    $loop = new Loop(
-        id: null,
-        userId: $owner->getId(),
-        title: $title,
-        genre: $genre,
-        bpm: $bpm,
-        musicalKey: $key,
-        audioPath: saveFile('audio', 'wav', toneWav($frequency)),
-        coverPath: saveFile('covers', 'png', coverPng($color)),
-        description: $description,
-    );
-    $loops->save($loop);
+if ($loops->findAll() !== []) {
+    echo "Table loops already has data - skipping loops.\n";
+} else {
+    foreach ($samples as [$owner, $title, $genre, $bpm, $key, $description, $frequency, $color]) {
+        $loop = new Loop(
+            id: null,
+            userId: $owner->getId(),
+            title: $title,
+            genre: $genre,
+            bpm: $bpm,
+            musicalKey: $key,
+            audioPath: saveFile('audio', 'wav', toneWav($frequency)),
+            coverPath: saveFile('covers', 'png', coverPng($color)),
+            description: $description,
+        );
+        $loops->save($loop);
 
-    printf("Added loop #%d: %s (%s)\n", $loop->getId(), $title, $owner->getEmail());
+        printf("Added loop #%d: %s (%s)\n", $loop->getId(), $title, $owner->getEmail());
+    }
+}
+
+// collaby w obie strony i w różnych stanach, żeby na demo było widać przychodzące i wysłane
+if ($collabs->findIncoming($starter->getId()) !== [] || $collabs->findIncoming($pro->getId()) !== []) {
+    echo "Table collabs already has data - skipping collabs.\n";
+    exit(0);
+}
+
+$starterLoops = $loops->findByUser($starter->getId());
+$proLoops = $loops->findByUser($pro->getId());
+
+$demoCollabs = [
+    [$pro, $starterLoops[0], 'Added live drums and a warm bass line.', Collab::STATUS_ACCEPTED, 110.0],
+    [$pro, $starterLoops[1], 'Hi-hats and a vocal chop on top - let me know what you think.', Collab::STATUS_PENDING, 164.8],
+    [$starter, $proLoops[0], 'My take with a darker 808 underneath.', Collab::STATUS_PENDING, 98.0],
+];
+
+foreach ($demoCollabs as [$author, $loop, $message, $status, $frequency]) {
+    $collab = new Collab(null, $loop->getId(), $author->getId(), saveFile('collabs', 'wav', toneWav($frequency)), $message, $status);
+    $collabs->save($collab);
+
+    printf("Added collab #%d: %s -> %s (%s)\n", $collab->getId(), $author->getEmail(), $loop->getTitle(), $status);
 }
 
 // zapis pod losową nazwą, tak samo jak pliki z formularza (UploadService)

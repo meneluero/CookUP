@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Controller\AdminController;
+use App\Controller\CollabApiController;
+use App\Controller\CollabController;
 use App\Controller\DefaultController;
 use App\Controller\LoopApiController;
 use App\Controller\LoopController;
@@ -10,6 +12,7 @@ use App\Controller\PricingController;
 use App\Controller\ProfileController;
 use App\Controller\SecurityController;
 use App\Database;
+use App\Repository\CollabRepository;
 use App\Repository\FailedLoginRepository;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
@@ -45,17 +48,20 @@ $database = new Database();
 $loopRepository = new LoopRepository($database);
 $userRepository = new UserRepository($database);
 $favoriteRepository = new FavoriteRepository($database);
+$collabRepository = new CollabRepository($database);
 // pliki użytkowników lądują w public/uploads/ (katalog tego pliku = public/)
 $uploadService = new UploadService(__DIR__);
 
 $routing = new Routing([
     DefaultController::class => static fn (): DefaultController => new DefaultController($loopRepository),
-    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository, $userRepository, $uploadService),
+    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository, $userRepository, $uploadService, $collabRepository),
+    CollabController::class => static fn (): CollabController => new CollabController($loopRepository, $collabRepository, $userRepository, $uploadService),
+    CollabApiController::class => static fn (): CollabApiController => new CollabApiController($collabRepository, $userRepository),
     LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
-    ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository),
+    ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository, $collabRepository),
     SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database), new MailService()),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
-    AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository, $uploadService),
+    AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository, $uploadService, $collabRepository),
 ]);
 
 // lista tras to biała lista operacji - nazwy kontrolera ani metody nie bierzemy z adresu URL
@@ -67,6 +73,8 @@ $routing->get('/loops/new', LoopController::class, 'upload');
 $routing->post('/loops/new', LoopController::class, 'upload');
 $routing->get('/loops/{id}', LoopController::class, 'show');
 $routing->get('/loops/{id}/download', LoopController::class, 'download');
+$routing->get('/loops/{id}/collab', CollabController::class, 'send');
+$routing->post('/loops/{id}/collab', CollabController::class, 'send');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
@@ -82,6 +90,7 @@ $routing->post('/admin/loops/{id}/delete', AdminController::class, 'deleteLoop')
 $routing->get('/api/loops', LoopApiController::class, 'index');
 $routing->post('/api/loops/{id}/favorite', LoopApiController::class, 'addFavorite');
 $routing->delete('/api/loops/{id}/favorite', LoopApiController::class, 'removeFavorite');
+$routing->patch('/api/collabs/{id}', CollabApiController::class, 'review');
 
 try {
     $routeFound = $routing->dispatch(

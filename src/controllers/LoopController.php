@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Data\LoopCatalog;
 use App\Entity\Loop;
 use App\Entity\User;
+use App\Repository\CollabRepository;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
@@ -21,6 +22,7 @@ final class LoopController extends AppController
         private readonly FavoriteRepository $favoriteRepository,
         private readonly UserRepository $userRepository,
         private readonly UploadService $uploadService,
+        private readonly CollabRepository $collabRepository,
     ) {
     }
 
@@ -51,6 +53,7 @@ final class LoopController extends AppController
 
         $userId = $this->currentUserId();
         $user = $userId === null ? null : $this->userRepository->find($userId);
+        $isOwner = $user !== null && $user->getId() === $loop->getUserId();
 
         $this->render('loop', [
             'pageTitle' => $loop->getTitle() . ' | CookUP+',
@@ -63,6 +66,16 @@ final class LoopController extends AppController
                 $this->canDownload($user, $loop) => 'allowed',
                 default => 'upgrade',
             },
+            // autor pętli widzi wszystkie collaby (i ocenia oczekujące), pozostali tylko zaakceptowane
+            'isOwner' => $isOwner,
+            'collabs' => $this->collabRepository->findByLoop($id, onlyAccepted: !$isOwner),
+            'collabState' => match (true) {
+                $user === null => 'sign-in',
+                $isOwner => 'owner',
+                $this->collabRepository->hasPending($id, $user->getId()) => 'pending',
+                default => 'send',
+            },
+            'notice' => ($_GET['collab'] ?? '') === 'sent' ? 'Your collab was sent. The author of the loop will review it.' : null,
             'stems' => LoopCatalog::stems(),
             'comments' => LoopCatalog::comments(),
             'messages' => $this->scriptMessages(),
@@ -80,9 +93,7 @@ final class LoopController extends AppController
             return;
         }
 
-        // za duże żądanie: PHP odrzuca wtedy wszystkie dane formularza (razem z tokenem CSRF),
-        // więc zamiast mylącego "formularz wygasł" mówimy wprost o rozmiarze
-        if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        if ($this->isPostTooLarge()) {
             http_response_code(413);
             $this->renderUploadForm($user, ['errors' => ['The files are too large. Audio can have at most 15 MB and the cover 2 MB.']]);
             return;
@@ -257,6 +268,10 @@ final class LoopController extends AppController
             'count' => 'Loops found: {count}',
             'added' => 'Added to favorites.',
             'removed' => 'Removed from favorites.',
+            // plakietka collabu po decyzji autora pętli
+            'accepted' => 'Accepted',
+            'rejected' => 'Rejected',
+            'reviewed' => 'Decision saved.',
             'networkError' => 'Could not reach the server. Check your connection and try again.',
             'genericError' => 'Something went wrong. Please try again.',
         ];

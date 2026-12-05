@@ -1,4 +1,5 @@
-// Lista pętli z /api/loops (Fetch API) na stronie /loops i przycisk "Favorite" (także na stronie pętli).
+// Lista pętli z /api/loops (Fetch API) na stronie /loops, przycisk "Favorite" (także na stronie pętli)
+// i decyzja autora pętli o collabach (strona pętli).
 // Dane z API wstawiamy tylko przez textContent, więc np. tytuł pętli nigdy nie zostanie potraktowany jak HTML.
 // Teksty komunikatów i token CSRF podaje PHP w atrybutach <main data-messages data-csrf-token>.
 (() => {
@@ -25,7 +26,12 @@
         try {
             response = await fetch(url, {
                 ...options,
-                headers: { Accept: 'application/json', 'X-CSRF-Token': csrfToken },
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-Token': csrfToken,
+                    // dane w body (np. decyzja o collabie) wysyłamy jako JSON
+                    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                },
             });
         } catch (error) {
             // fetch() odrzuca obietnicę tylko przy braku połączenia albo przerwaniu żądania
@@ -187,6 +193,39 @@
             showStatus(error.message, true);
         } finally {
             button.removeAttribute('aria-busy');
+        }
+    });
+
+    // ---------- Collaby (strona pętli, widzi je tylko autor pętli) ----------
+    // PATCH /api/collabs/{id} z {"status": "accepted" | "rejected"}; po sukcesie zmienia się plakietka, a przyciski znikają
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-collab-review]');
+        const row = button?.closest('[data-collab]');
+
+        if (!button || !row || row.getAttribute('aria-busy') === 'true') {
+            return;
+        }
+
+        const status = button.dataset.collabReview;
+        row.setAttribute('aria-busy', 'true');
+
+        try {
+            await request(`/api/collabs/${row.dataset.collab}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status }),
+            });
+
+            const badge = row.querySelector('[data-collab-badge]');
+            badge.textContent = messages[status];
+            badge.className = `badge badge--${status}`;
+            row.querySelector('[data-collab-actions]').remove();
+            // przycisk z fokusem zniknął - przenosimy fokus na nagłówek collabu, żeby klawiatura nie wypadła na początek strony
+            row.querySelector('h3').focus();
+            showStatus(messages.reviewed);
+        } catch (error) {
+            showStatus(error.message, true);
+        } finally {
+            row.removeAttribute('aria-busy');
         }
     });
 })();
