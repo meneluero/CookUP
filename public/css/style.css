@@ -23,6 +23,7 @@
   --color-focus: rgb(17 17 17 / 75%);
   --color-danger-bg: #fff1f2;
   --color-danger-text: #be123c;
+  --color-success-text: #15803d;   /* status "accepted", kontrast 5:1 na bialym */
   --shadow-soft: 0 18px 45px rgb(17 17 17 / 12%);
 
   --space-1: 0.5rem;
@@ -57,6 +58,7 @@ html[data-theme="dark"] {
   --color-focus: rgb(255 255 255 / 75%);
   --color-danger-bg: #3f121d;
   --color-danger-text: #fda4af;
+  --color-success-text: #86efac;
   --shadow-soft: 0 18px 45px rgb(0 0 0 / 32%);
 }
 
@@ -639,6 +641,55 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .loop-audio {
   display: block;
   width: min(100%, 32rem);
+}
+
+/* ---------- Collaby ----------
+   Status pokazuje tekst plakietki, kolor tylko go podkresla (WCAG: nie sam kolor). */
+.badge {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 0.125rem var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--color-muted);
+  background-color: var(--color-surface);
+}
+
+.badge--accepted {
+  border-color: currentColor;
+  color: var(--color-success-text);
+}
+
+.badge--rejected {
+  border-color: currentColor;
+  color: var(--color-danger-text);
+}
+
+.collabs {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+
+/* przycisk "Send a collab" w szerokosci tekstu, a nie calej sekcji */
+.collabs > .button {
+  justify-self: start;
+}
+
+.row-card audio {
+  display: block;
+  width: min(100%, 24rem);
+  margin-top: var(--space-1);
+}
+
+.row-card[aria-busy="true"] {
+  opacity: 0.6;
 }
 
 /* ---------- Panel admina ----------
