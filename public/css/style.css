@@ -1,6 +1,6 @@
 /* ==========================================================
    CookUP+ - glowny arkusz stylow
-   Ostylowane widoki: /loops, /pricing, /admin i strony bledow.
+   Ostylowane sa wszystkie widoki (wspolne komponenty: panel, karty, przyciski, tabele).
    Pisane mobile first: najpierw telefon, potem wieksze ekrany w media query.
    ========================================================== */
 
@@ -239,9 +239,11 @@ select {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* na telefonie logo wypycha przelacznik motywu na prawo - oba w pierwszym wierszu */
 .logo {
   display: flex;
   flex-direction: column;
+  margin-right: auto;
   text-decoration: none;
 }
 
@@ -266,19 +268,23 @@ select {
   width: 100%;
 }
 
-/* "Signed in as ..." obok przycisku wylogowania */
+/* "Signed in as ..." obok przycisku wylogowania albo przyciski logowania */
+.user-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 .current-user {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
 
-/* lista linkow i przelacznik motywu w jednym rzedzie */
+/* menu w osobnym wierszu na calej szerokosci */
 .main-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
+  width: 100%;
 }
 
 .main-nav ul {
@@ -292,7 +298,7 @@ select {
 
 .main-nav a {
   display: block;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0.875rem;
   border-radius: var(--radius-pill);
   color: var(--color-muted);
   text-decoration: none;
@@ -358,6 +364,148 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .page-intro p {
   margin: var(--space-1) 0 0;
   color: var(--color-muted);
+}
+
+/* ---------- Strona glowna ---------- */
+.hero {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.hero h1 {
+  max-width: 18ch;
+}
+
+.hero-lead {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--color-muted);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* "Jak to dziala" - numery krokow z licznika CSS, nie z domyslnej listy */
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+.steps h3::before {
+  content: counter(step) ". ";
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}
+
+.steps p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* ---------- Strona petli ---------- */
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.breadcrumb li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+}
+
+.loop-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.loop-detail-info {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.loop-detail-info p {
+  margin: 0;
+}
+
+/* ---------- Profil i logowanie ---------- */
+.profile-card h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.profile-card .badge {
+  margin: 0 var(--space-1) 0 0;
+}
+
+.auth-card {
+  width: min(100%, 28rem);
+  margin-inline: auto;
+}
+
+.auth-card h1 {
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+}
+
+.auth-card .row-note {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.auth-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.auth-tabs a {
+  flex: 1;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-muted);
+}
+
+.auth-tabs a[aria-current="page"] {
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+  background-color: var(--color-primary);
+}
+
+.auth-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auth-form .button {
+  width: 100%;
 }
 
 /* wspolny wyglad paneli (filtry, promo) */
@@ -556,9 +704,27 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1);
   flex-wrap: wrap;
+}
+
+/* karta petli na telefonie: okladka | tytul, pod spodem tagi i przyciski na cala szerokosc */
+.loop-card {
+  grid-template-columns: 3.5rem 1fr;
+  align-items: center;
+}
+
+.loop-card .tags,
+.loop-card .actions {
+  grid-column: 1 / -1;
+}
+
+.loop-card-cover {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background-color: var(--color-surface-muted);
 }
 
 /* stan listy z API (public/js/loops.js): ladowanie, liczba wynikow, brak wynikow, blad */
@@ -856,6 +1022,18 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   font-weight: 500;
 }
 
+/* widoczny podpis tabeli (profil: collaby przychodzace i wyslane) */
+.compare-table caption {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 500;
+  text-align: left;
+}
+
+.compare-table + .compare-table {
+  margin-top: var(--space-3);
+}
+
 /* ---------- Promo (Pro Pack) ---------- */
 .promo h2 {
   font-family: var(--font-sans);
@@ -875,25 +1053,45 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .player {
   position: sticky;
   bottom: 0;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-top: 1px solid var(--color-border);
   background-color: var(--color-surface);
 }
 
-.player-controls {
+/* okladka | tytul i autor | natywny odtwarzacz; na telefonie odtwarzacz w drugim wierszu */
+.player-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-1) var(--space-2);
 }
 
-.player-controls p {
-  margin: 0;
+.player-cover {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 
 .track-info {
   display: grid;
-  width: 100%;
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+/* dlugi tytul konczy sie wielokropkiem zamiast lamac pasek */
+.track-info strong,
+.track-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-audio {
+  flex: 1 1 18rem;
+  max-width: 36rem;
+  height: 2.5rem;
 }
 
 .track-info small,
@@ -939,9 +1137,28 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
     margin-right: auto;
   }
 
-  /* karta petli w jednym rzedzie: tytul | tagi | akcje */
+  /* karta petli w jednym rzedzie: okladka | tytul | tagi | akcje */
   .loop-card {
-    grid-template-columns: 2fr 1.5fr auto;
+    grid-template-columns: 3.5rem 2fr 1.5fr auto;
+  }
+
+  .loop-card .tags,
+  .loop-card .actions {
+    grid-column: auto;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* strona petli: okladka obok informacji */
+  .loop-detail {
+    grid-template-columns: minmax(12rem, 18rem) 1fr;
+    align-items: start;
+  }
+
+  .profile-card {
+    grid-template-columns: 1fr auto;
     align-items: center;
   }
 
@@ -953,12 +1170,6 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
   .plans {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  /* na wiekszym ekranie tytul utworu nie musi zajmowac calej linii */
-  .track-info {
-    width: auto;
-    margin-right: auto;
   }
 }
 
@@ -989,13 +1200,23 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
     order: 0;
   }
 
-  .main-nav {
-    flex-direction: column;
-    align-items: flex-start;
+  .logo {
+    margin-right: 0;
   }
 
   .main-nav ul {
     flex-direction: column;
+  }
+
+  .user-menu {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* w pasku bocznym przelacznik motywu na samym dole */
+  .theme-toggle {
+    order: 5;
+    align-self: flex-start;
   }
 
   .page {
