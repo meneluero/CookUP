@@ -1,26 +1,39 @@
 <header class="site-header">
     <a href="/" class="logo">
         <strong>CookUP+</strong>
-        <small>Studio workstation v2.4</small>
+        <small>Loops &amp; collabs</small>
     </a>
+
+    <!-- aria-label i aria-pressed aktualizuje public/js/theme.js -->
+    <button class="theme-toggle" type="button" aria-label="Włącz ciemny motyw" aria-pressed="false" title="Zmień motyw">
+        <svg class="icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+        </svg>
+        <svg class="icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+    </button>
 
     <form action="/loops" method="get" role="search" class="search">
         <label for="site-search" class="visually-hidden">Search loops</label>
-        <input type="search" id="site-search" name="q" placeholder="Search loops, one-shots, stem packs...">
+        <input type="search" id="site-search" name="q" placeholder="Search loops or producers">
         <button type="submit" class="button">Search</button>
     </form>
 
     <?php require __DIR__ . '/nav.html.php'; ?>
 
-    <?php if ($currentUserName !== null): ?>
-        <p class="current-user">Signed in as <strong><?= htmlspecialchars($currentUserName) ?></strong></p>
-        <!-- wylogowanie zmienia stan, więc to formularz POST z tokenem CSRF, a nie zwykły link -->
-        <form action="/logout" method="post">
-            <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
-            <button type="submit" class="button">Log out</button>
-        </form>
-    <?php else: ?>
-        <a href="/login" class="button button--primary">Sign in</a>
-        <a href="/register" class="button">Register</a>
-    <?php endif; ?>
+    <div class="user-menu">
+        <?php if ($currentUserName !== null): ?>
+            <p class="current-user">Signed in as <strong><?= htmlspecialchars($currentUserName) ?></strong></p>
+            <!-- wylogowanie zmienia stan, więc to formularz POST z tokenem CSRF, a nie zwykły link -->
+            <form action="/logout" method="post">
+                <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
+                <button type="submit" class="button">Log out</button>
+            </form>
+        <?php else: ?>
+            <a href="/login" class="button button--primary">Sign in</a>
+            <a href="/register" class="button">Register</a>
+        <?php endif; ?>
+    </div>
 </header>

@@ -11,7 +11,7 @@
             <h1><?= $statusCode ?></h1>
             <p><?= htmlspecialchars($message) ?></p>
         </div>
-        <p><a href="/" class="button button--primary">Back to the vault</a></p>
+        <p><a href="/" class="button button--primary">Back to home</a></p>
     </main>
 </body>
 </html>

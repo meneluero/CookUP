@@ -5,34 +5,28 @@
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
 <body>
-    <header>
-        <a href="/"><strong>CookUP+</strong></a>
-        <p>Core 2.4 • 48kHz / 24-bit lossless</p>
-        <?php require __DIR__ . '/partials/nav.html.php'; ?>
-    </header>
+    <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main>
-        <section aria-labelledby="intro-heading">
-            <h1 id="intro-heading">Create together. Loop by loop.</h1>
-            <p>High-density workspace for sample architects, mix engineers, and sound designers. Cloud session parity with &lt;4ms jitter.</p>
-        </section>
+    <main class="page">
+        <section aria-labelledby="auth-heading" class="panel auth-card">
+            <h1 id="auth-heading"><?= $isRegister ? 'Create your account' : 'Welcome back' ?></h1>
+            <p class="row-note">
+                <?= $isRegister
+                    ? 'Share your loops and send collabs to other producers. Free on the Starter plan.'
+                    : 'Sign in to upload loops, save favorites and send collabs.' ?>
+            </p>
 
-        <section aria-labelledby="auth-heading">
-            <p>Studio suite // Access level 0</p>
-            <h2 id="auth-heading"><?= $isRegister ? 'Join the Studio' : 'Enter the Studio' ?></h2>
-            <p>Cloud-synced stems, session stems, and zero-latency libraries.</p>
-
-            <nav aria-label="Account">
+            <nav aria-label="Account" class="auth-tabs">
                 <a href="/login"<?= $isRegister ? '' : ' aria-current="page"' ?>>Sign in</a>
                 <a href="/register"<?= $isRegister ? ' aria-current="page"' : '' ?>>Register</a>
             </nav>
 
             <?php if ($notice !== null): ?>
-                <p role="status"><?= htmlspecialchars($notice) ?></p>
+                <p role="status" class="notice"><?= htmlspecialchars($notice) ?></p>
             <?php endif; ?>
 
             <?php if ($errors !== []): ?>
-                <div role="alert">
+                <div role="alert" class="notice notice--error">
                     <ul>
                         <?php foreach ($errors as $error): ?>
                             <li><?= htmlspecialchars($error) ?></li>
@@ -41,45 +35,48 @@
                 </div>
             <?php endif; ?>
 
-            <form action="<?= $isRegister ? '/register' : '/login' ?>" method="post">
+            <form action="<?= $isRegister ? '/register' : '/login' ?>" method="post" class="auth-form">
                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
 
                 <?php if ($isRegister): ?>
-                    <label for="name">Name</label>
-                    <input type="text" id="name" name="name" value="<?= htmlspecialchars($form['name'] ?? '') ?>" autocomplete="name" maxlength="120" required>
+                    <div class="field">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" name="name" value="<?= htmlspecialchars($form['name'] ?? '') ?>" autocomplete="name" maxlength="120" required>
+                    </div>
                 <?php endif; ?>
 
-                <label for="email">Producer email</label>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($form['email'] ?? '') ?>" placeholder="producer@cookup.audio" autocomplete="email" maxlength="255" required>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="<?= htmlspecialchars($form['email'] ?? '') ?>" autocomplete="email" maxlength="255" required>
+                </div>
 
-                <label for="password">Studio key</label>
-                <input type="password" id="password" name="password" autocomplete="<?= $isRegister ? 'new-password' : 'current-password' ?>"<?= $isRegister ? ' minlength="8"' : '' ?> maxlength="72" required>
-                <?php if (!$isRegister): ?>
-                    <a href="#">Forgot key?</a>
-                <?php endif; ?>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="<?= $isRegister ? 'new-password' : 'current-password' ?>"<?= $isRegister ? ' minlength="8" aria-describedby="password-hint"' : '' ?>
+                           maxlength="72" required>
+                    <?php if ($isRegister): ?>
+                        <p id="password-hint" class="field-hint">At least 8 characters.</p>
+                    <?php endif; ?>
+                </div>
 
                 <?php if ($isRegister): ?>
-                    <label for="password-confirmation">Repeat studio key</label>
-                    <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" minlength="8" maxlength="72" required
-                           data-match="password" data-mismatch-message="<?= htmlspecialchars($passwordMismatchError) ?>">
+                    <div class="field">
+                        <label for="password-confirmation">Repeat password</label>
+                        <input type="password" id="password-confirmation" name="passwordConfirmation" autocomplete="new-password" minlength="8" maxlength="72" required
+                               data-match="password" data-mismatch-message="<?= htmlspecialchars($passwordMismatchError) ?>">
+                    </div>
 
-                    <label>
+                    <label class="checkbox">
                         <input type="checkbox" name="newsletter" value="1"<?= !empty($form['newsletter']) ? ' checked' : '' ?>>
                         Send me a weekly email with new loops.
                     </label>
                 <?php endif; ?>
 
-                <button type="submit"><?= $isRegister ? 'Create account' : 'Launch studio session' ?></button>
+                <button type="submit" class="button button--primary"><?= $isRegister ? 'Create account' : 'Sign in' ?></button>
             </form>
-
-            <p>Or continue with</p>
-            <button type="button">Continue with Apple</button>
-            <button type="button">Connect hardware studio key</button>
         </section>
     </main>
 
-    <footer>
-        <p><small>By entering CookUP+, you agree to the <a href="#">Studio Terms of Service</a> and <a href="#">Privacy Protocol</a>.</small></p>
-    </footer>
+    <?php require __DIR__ . '/partials/player.html.php'; ?>
 </body>
 </html>
