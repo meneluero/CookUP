@@ -80,7 +80,6 @@ Obecnie:
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
 - `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli (razem z plikami pętli i jej collabów).
   Admin nie zmienia ani nie usuwa siebie.
-- `src/Data/LoopCatalog.php` - tymczasowe dane testowe (stemy, komentarze), których nie ma jeszcze w bazie.
 - `docker/db/init.sql` - schemat bazy, wykonywany automatycznie przy pierwszym starcie z pustym wolumenem.
   Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera), widoki `loop_details`
   i `collab_details` oraz indeks częściowy `collabs_one_pending_idx`. `collabs.user_id` ma `ON DELETE SET NULL`, reszta FK `CASCADE`.
@@ -91,9 +90,13 @@ Obecnie:
 - `public/uploads/` - pliki użytkowników (poza Gitem); nginx nie wykona tu PHP.
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
   Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
+  `partials/loop-card.html.php` - karta pętli dla list z PHP (strona główna, profil) i dla `<template>` na `/loops`
+  (z `$cardLoop = null` dane wstawia `loops.js`); `partials/play-button.html.php` - przycisk Play;
+  `partials/player.html.php` - dolny odtwarzacz (natywny `<audio controls>`).
 - `public/css/style.css` - jeden wspólny arkusz, zmienne w `:root`, podejście mobile first.
 - `public/js/` - czysty JS ładowany z `defer` w `partials/head.html.php` (bez `onclick` w HTML,
-  bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `forms.js` (`data-match` dla powtórzenia
+  bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `player.js` (dolny odtwarzacz: przyciski `data-play`,
+  utwór i pozycja w sessionStorage między stronami), `forms.js` (`data-match` dla powtórzenia
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
   przycisk ulubionych z `partials/favorite-button.html.php`, decyzja o collabach przez PATCH; teksty w `<main data-messages>`).
