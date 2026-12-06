@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/theme.js" defer></script>
 <script src="/js/forms.js" defer></script>
+<script src="/js/player.js" defer></script>
 <!-- skrypty tylko dla tej strony - kontroler podaje je w 'scripts' -->
 <?php foreach ($scripts ?? [] as $script): ?>
     <script src="<?= htmlspecialchars($script) ?>" defer></script>

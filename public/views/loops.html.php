@@ -89,29 +89,13 @@
 
         <!-- wzór jednej karty: loops.js kopiuje go i wstawia dane z API przez textContent -->
         <template data-loop-template>
-            <li>
-                <article class="loop-card">
-                    <header>
-                        <h3><a data-field="link"></a></h3>
-                        <p>prod. <span data-field="producer"></span></p>
-                    </header>
-                    <ul class="tags">
-                        <li><span data-field="bpm"></span> BPM</li>
-                        <li data-field="key"></li>
-                        <li data-field="genre"></li>
-                    </ul>
-                    <div class="actions">
-                        <?php $favoriteLoop = null; require __DIR__ . '/partials/favorite-button.html.php'; ?>
-                        <a class="button" data-field="details">Details<span class="visually-hidden" data-field="hidden-title"></span></a>
-                    </div>
-                </article>
-            </li>
+            <?php $cardLoop = null; $withFavorite = true; require __DIR__ . '/partials/loop-card.html.php'; ?>
         </template>
 
-        <aside aria-labelledby="pack-heading" class="panel promo">
-            <h2 id="pack-heading">CookUP Pro Pack Vol. 03</h2>
-            <p>Lossless 32-bit stems + MIDI patterns included.</p>
-            <a href="/pricing" class="button button--primary">Download pack</a>
+        <aside aria-labelledby="pro-heading" class="panel promo">
+            <h2 id="pro-heading">Go Pro</h2>
+            <p>Upload as many loops as you like and download WAV files. No payment needed during the beta.</p>
+            <a href="/pricing" class="button button--primary">See plans</a>
         </aside>
     </main>
 

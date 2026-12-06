@@ -85,6 +85,14 @@
             field('key').textContent = loop.key;
             field('genre').textContent = loop.genre;
             field('details').href = `/loops/${loop.id}`;
+            field('cover').src = loop.cover;
+
+            // przycisk Play - odtwarza pętlę w dolnym pasku (public/js/player.js)
+            const play = item.querySelector('[data-play]');
+            play.dataset.play = loop.audio;
+            play.dataset.playTitle = loop.title;
+            play.dataset.playProducer = loop.producer;
+            play.dataset.playCover = loop.cover;
 
             // tytuł dla czytnika ekranu, żeby przyciski brzmiały np. "Favorite Velvet Guitar Lick"
             item.querySelectorAll('[data-field="hidden-title"]').forEach((element) => {

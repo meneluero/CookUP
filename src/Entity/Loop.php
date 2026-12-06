@@ -134,6 +134,9 @@ final class Loop implements JsonSerializable
             'genre' => $this->genre,
             'bpm' => $this->bpm,
             'key' => $this->musicalKey,
+            // adresy plików dla karty na /loops (okładka i przycisk Play) - odsłuch i okładki są publiczne
+            'audio' => $this->audioPath,
+            'cover' => $this->coverPath,
             'createdAt' => $this->createdAt?->format(DateTimeInterface::ATOM),
         ];
     }
