@@ -21,19 +21,12 @@ final class ProfileController extends AppController
     public function index(): void
     {
         $user = $this->requireUser($this->userRepository);
-        $loops = $this->loopRepository->findByUser($user->getId());
 
         $this->render('profile', [
             'pageTitle' => $user->getName() . ' | CookUP+',
             'activeNav' => 'profile',
             'user' => $user,
-            'stats' => [
-                ['label' => 'Total plays', 'value' => '1.42M', 'note' => 'Across 42 DSP aggregators'],
-                ['label' => 'Stem downloads', 'value' => '48.2K', 'note' => 'Direct multi-track access'],
-                ['label' => 'Active loop vaults', 'value' => '24', 'note' => 'Published & synchronized'],
-                ['label' => 'Royalty clear rate', 'value' => '99.4%', 'note' => '100% sync ready'],
-            ],
-            'loops' => $loops,
+            'loops' => $this->loopRepository->findByUser($user->getId()),
             // limit pętli pokazujemy tylko Starterowi (Pro i Admin nie mają limitu)
             'loopLimit' => $user->isStarter() ? User::STARTER_LOOP_LIMIT : null,
             // ekran "Collab - przychodzące i wysłane" z README

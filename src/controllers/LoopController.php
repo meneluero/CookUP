@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Data\LoopCatalog;
 use App\Entity\Loop;
 use App\Entity\User;
 use App\Repository\CollabRepository;
@@ -76,8 +75,6 @@ final class LoopController extends AppController
                 default => 'send',
             },
             'notice' => ($_GET['collab'] ?? '') === 'sent' ? 'Your collab was sent. The author of the loop will review it.' : null,
-            'stems' => LoopCatalog::stems(),
-            'comments' => LoopCatalog::comments(),
             'messages' => $this->scriptMessages(),
             'scripts' => ['/js/loops.js'],
         ]);

@@ -41,6 +41,20 @@ final class LoopRepository extends Repository
     }
 
     /**
+     * @return list<Loop> najnowsze pętle (strona główna)
+     */
+    public function findLatest(int $limit): array
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE . ' ORDER BY loops.created_at DESC, loops.id DESC LIMIT :limit'
+        );
+        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    /**
      * @return list<Loop> pętle jednego autora, od najnowszych
      */
     public function findByUser(int $userId): array
