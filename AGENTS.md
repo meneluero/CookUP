@@ -84,6 +84,9 @@ Obecnie:
   plik przez `UploadService` do `public/uploads/collabs`, zapis w transakcji).
 - `CollabApiController` - `PATCH /api/collabs/{id}` z `{"status": "accepted"|"rejected"}`: decyzja autora pętli
   (403 dla innych, 422 gdy już oceniony). Przyciski obsługuje `loops.js`.
+- `ProfileController` - `/profile` (własny: pętle i limit, ulubione, collaby przychodzące i wysłane) oraz `/users/{id}`
+  (publiczny, widzi go gość: nazwa, rola, pętle, bez e-maila). Oba używają widoku `profile.html.php` (`isPublic`).
+  Nazwa producenta na karcie pętli i autor collabu to linki do `/users/{id}` (API `/api/loops` podaje `userId`).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
 - `AdminController` - panel `/admin`: zmiana roli i usuwanie kont, usuwanie pętli (razem z plikami pętli i jej collabów).
   Admin nie zmienia ani nie usuwa siebie.

@@ -29,7 +29,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - Wgrywanie pętli: plik audio (MP3/WAV) i okładka (JPG/PNG/WEBP). Pliki są zapisywane na serwerze, a w bazie przechowywany jest tylko URL.
 - Pobieranie pętli i dodawanie ich do ulubionych.
 - Collab: użytkownik wysyła swoją wersję pętli, a właściciel ją akceptuje albo odrzuca. Zaakceptowane collaby są widoczne pod pętlą.
-- Profil użytkownika z avatarem, opisem, jego pętlami i ulubionymi.
+- Profil: własne pętle (z limitem Startera), ulubione i collaby (przychodzące i wysłane). Publiczny profil producenta (`/users/{id}`: nazwa, rola, pętle, bez e-maila) widzi każdy, także gość - prowadzi do niego nazwa producenta przy pętli i autora collabu.
 - Newsletter: raz w tygodniu (CRON + PHPMailer) zapisani użytkownicy dostają maila z pętlami dodanymi w ostatnich 7 dniach.
 - Tryb ciemny i jasny, interfejs PL i EN.
 
@@ -48,8 +48,8 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 2. Loops - lista z wyszukiwarką i filtrami
 3. Szczegóły pętli
 4. Upload pętli
-5. Collab - przychodzące i wysłane prośby
-6. Profil
+5. Collab - wysłanie collabu do pętli; przychodzące i wysłane collaby są na profilu
+6. Profil (własny) i publiczny profil producenta
 7. Pricing
 8. Logowanie / rejestracja
 9. Panel admina
@@ -102,7 +102,8 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 | GET, POST | `/register` | gość | rejestracja |
 | POST | `/logout` | zalogowany | wylogowanie |
 | POST | `/language` | wszyscy | zmiana języka (`lang=pl` albo `en`, token CSRF): ciasteczko `lang` i powrót na tę samą stronę |
-| GET | `/profile` | zalogowany | profil |
+| GET | `/profile` | zalogowany | własny profil: pętle, ulubione, collaby przychodzące i wysłane |
+| GET | `/users/{id}` | wszyscy | publiczny profil producenta: nazwa, rola, pętle (bez e-maila); nieistniejące id daje 404 |
 | GET | `/admin` | Admin | panel admina |
 | POST | `/admin/users/{id}/role` | Admin | zmiana roli (400 dla nieznanej roli) |
 | POST | `/admin/users/{id}/delete` | Admin | usunięcie konta |
