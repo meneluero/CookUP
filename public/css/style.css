@@ -351,6 +351,39 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   display: block;
 }
 
+/* ---------- Przelacznik jezyka PL/EN ----------
+   Na telefonie obok przelacznika motywu. Wybrany jezyk ma aria-pressed="true". */
+.language-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.language-switch button {
+  min-width: 44px;
+  min-height: 38px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.language-switch button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+.language-switch button[aria-pressed="true"] {
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+
 /* ---------- Glowna zawartosc ---------- */
 .page {
   width: min(100% - 2rem, 72rem);
@@ -1213,8 +1246,9 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
     align-items: flex-start;
   }
 
-  /* w pasku bocznym przelacznik motywu na samym dole */
-  .theme-toggle {
+  /* w pasku bocznym przelaczniki motywu i jezyka na samym dole */
+  .theme-toggle,
+  .language-switch {
     order: 5;
     align-self: flex-start;
   }
