@@ -205,6 +205,11 @@ return [
     'profile.col.status' => 'Status',
     'profile.no_incoming' => 'No collabs on your loops yet.',
     'profile.no_sent' => 'You have not sent any collabs yet.',
+    'profile.view_public' => 'View public profile',
+    'profile.loops' => 'Loops ({count})',
+    'profile.no_public_loops' => 'No loops on this profile yet.',
+    'profile.favorites' => 'Favorites ({count})',
+    'profile.no_favorites' => 'You have no favorite loops yet. Add them with the Favorite button on the loop list.',
 
     // cennik
     'pricing.title' => 'Pick your plan',

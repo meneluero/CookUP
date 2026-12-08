@@ -90,6 +90,7 @@ $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/profile', ProfileController::class, 'index');
+$routing->get('/users/{id}', ProfileController::class, 'show');
 $routing->get('/admin', AdminController::class, 'index');
 $routing->post('/admin/users/{id}/role', AdminController::class, 'changeRole');
 $routing->post('/admin/users/{id}/delete', AdminController::class, 'deleteUser');

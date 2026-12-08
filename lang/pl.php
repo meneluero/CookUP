@@ -206,6 +206,11 @@ return [
     'profile.col.status' => 'Status',
     'profile.no_incoming' => 'Nie ma jeszcze collabów do twoich pętli.',
     'profile.no_sent' => 'Nie masz jeszcze wysłanych collabów.',
+    'profile.view_public' => 'Zobacz profil publiczny',
+    'profile.loops' => 'Pętle ({count})',
+    'profile.no_public_loops' => 'Na tym profilu nie ma jeszcze pętli.',
+    'profile.favorites' => 'Ulubione ({count})',
+    'profile.no_favorites' => 'Nie masz jeszcze ulubionych pętli. Dodasz je przyciskiem „Ulubiona” na liście pętli.',
 
     // cennik
     'pricing.title' => 'Wybierz plan',

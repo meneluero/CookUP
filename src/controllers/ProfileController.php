@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\CollabRepository;
+use App\Repository\LoopFilter;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 
@@ -18,6 +19,7 @@ final class ProfileController extends AppController
     ) {
     }
 
+    // GET /profile - własny profil: pętle z limitem, ulubione i collaby
     public function index(): void
     {
         $user = $this->requireUser($this->userRepository);
@@ -25,14 +27,36 @@ final class ProfileController extends AppController
         $this->render('profile', [
             'pageTitle' => $user->getName() . ' | CookUP+',
             'activeNav' => 'profile',
+            'isPublic' => false,
             'user' => $user,
             'loops' => $this->loopRepository->findByUser($user->getId()),
             // limit pętli pokazujemy tylko Starterowi (Pro i Admin nie mają limitu)
             'loopLimit' => $user->isStarter() ? User::STARTER_LOOP_LIMIT : null,
+            // pusty filtr + id użytkownika = wszystkie jego ulubione (JOIN z favorites)
+            'favorites' => $this->loopRepository->findByFilter(new LoopFilter(), $user->getId()),
             // ekran "Collab - przychodzące i wysłane" z README
             'incomingCollabs' => $this->collabRepository->findIncoming($user->getId()),
             'sentCollabs' => $this->collabRepository->findSent($user->getId()),
             'deletedAuthor' => $this->t('collab.deleted_author'),
+        ]);
+    }
+
+    // GET /users/{id} - publiczny profil producenta, widzi go też gość; bez e-maila, ulubionych i collabów
+    public function show(int $id): void
+    {
+        $user = $this->userRepository->find($id);
+
+        if ($user === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->render('profile', [
+            'pageTitle' => $user->getName() . ' | CookUP+',
+            'activeNav' => '',
+            'isPublic' => true,
+            'user' => $user,
+            'loops' => $this->loopRepository->findByUser($id),
         ]);
     }
 }
