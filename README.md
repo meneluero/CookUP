@@ -17,6 +17,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - [Bezpieczeństwo](#bezpieczeństwo)
 - [Upload plików](#upload-plików)
 - [Collaby](#collaby)
+- [Tłumaczenia (PL/EN)](#tłumaczenia-plen)
 - [E-mail i CRON](#e-mail-i-cron)
 - [Dostępność (WCAG)](#dostępność-wcag)
 - [Testy](#testy)
@@ -24,7 +25,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 
 ## Funkcje
 - Przeglądanie, wyszukiwanie i filtrowanie pętli (gatunek, BPM, tonacja, sortowanie) bez przeładowania strony (Fetch API).
-- Odsłuchiwanie pętli w odtwarzaczu na dolnym pasku (przycisk „Play” na każdej karcie pętli). Odtwarzacz zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
+- Odsłuchiwanie pętli w odtwarzaczu na dolnym pasku (przycisk „Odtwórz” na każdej karcie pętli). Odtwarzacz zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
 - Wgrywanie pętli: plik audio (MP3/WAV) i okładka (JPG/PNG/WEBP). Pliki są zapisywane na serwerze, a w bazie przechowywany jest tylko URL.
 - Pobieranie pętli i dodawanie ich do ulubionych.
 - Collab: użytkownik wysyła swoją wersję pętli, a właściciel ją akceptuje albo odrzuca. Zaakceptowane collaby są widoczne pod pętlą.
@@ -40,7 +41,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 | Pro | wszystko co Starter + bez limitu pętli, pobieranie WAV |
 | Admin | panel administracyjny: zmiana ról i usuwanie użytkowników, usuwanie pętli |
 
-Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez płatności).
+Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cennik (bez płatności).
 
 ## Ekrany
 1. Home
@@ -84,7 +85,7 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 2. `public/js/loops.js` po każdej zmianie filtra wysyła `fetch('/api/loops?genre=Trap&bpm_min=120')` i zapisuje filtry w adresie strony (`/loops?genre=Trap`).
 3. `LoopApiController::index()` sprawdza parametry (`LoopFilter`, zła wartość = 400), `LoopRepository::findByFilter()` wykonuje `SELECT ... WHERE` z parametrami (prepared statement).
 4. Odpowiedź `{"data": [...]}` - JavaScript buduje karty przez `textContent` (bez `innerHTML`) i pokazuje stan: ładowanie, liczba wyników, brak wyników, błąd z serwera albo brak sieci.
-5. Serduszko „Favorite” wysyła `POST` (dodaj) albo `DELETE` (usuń) na `/api/loops/{id}/favorite` z tokenem CSRF w nagłówku `X-CSRF-Token`.
+5. Serduszko „Ulubiona” wysyła `POST` (dodaj) albo `DELETE` (usuń) na `/api/loops/{id}/favorite` z tokenem CSRF w nagłówku `X-CSRF-Token`.
 
 ## Routing / endpointy
 | Metoda | Ścieżka | Dostęp | Opis |
@@ -100,6 +101,7 @@ Przejście na Pro odbywa się przyciskiem „Upgrade” na stronie Pricing (bez 
 | GET, POST | `/login` | gość | logowanie |
 | GET, POST | `/register` | gość | rejestracja |
 | POST | `/logout` | zalogowany | wylogowanie |
+| POST | `/language` | wszyscy | zmiana języka (`lang=pl` albo `en`, token CSRF): ciasteczko `lang` i powrót na tę samą stronę |
 | GET | `/profile` | zalogowany | profil |
 | GET | `/admin` | Admin | panel admina |
 | POST | `/admin/users/{id}/role` | Admin | zmiana roli (400 dla nieznanej roli) |
@@ -171,7 +173,7 @@ erDiagram
 
 Akcje na referencjach:
 - `ON DELETE CASCADE` - usunięcie konta usuwa jego pętle; usunięcie pętli usuwa jej collaby i wpisy w `favorites`.
-- `ON DELETE SET NULL` (`collabs.user_id`) - gdy współtwórca usunie konto, jego collab zostaje przy cudzej pętli (np. zaakceptowana wersja), a jako autor pokazuje się „Deleted account”.
+- `ON DELETE SET NULL` (`collabs.user_id`) - gdy współtwórca usunie konto, jego collab zostaje przy cudzej pętli (np. zaakceptowana wersja), a jako autor pokazuje się „Usunięte konto” („Deleted account” po angielsku).
 - Indeks unikalny częściowy `collabs_one_pending_idx` (`WHERE status = 'pending'`) - jedna osoba ma najwyżej jeden oczekujący collab przy danej pętli.
 
 ### Widok, funkcja, wyzwalacz, transakcja
@@ -229,8 +231,8 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 | Pole | Zabezpieczenie | Jak jest zrobione i jak to sprawdzić |
 |---|---|---|
 | A1 | Ochrona przed SQL injection | Każde zapytanie w `src/Repository/` idzie przez `prepare()` z parametrami, także filtry listy pętli (`LoopRepository::findByFilter()`). `/api/loops?genre=' OR 1=1 --` zwraca pustą listę. |
-| B1 | Nie zdradzam, czy e-mail istnieje | `SecurityController::login()`: ten sam komunikat „Invalid email or password.” dla złego hasła i dla nieistniejącego konta. |
-| C1 | Walidacja e-maila na serwerze | `filter_var($email, FILTER_VALIDATE_EMAIL)` w `register()`; zły format daje „Enter a valid email address.” |
+| B1 | Nie zdradzam, czy e-mail istnieje | `SecurityController::login()`: ten sam komunikat „Nieprawidłowy e-mail lub hasło.” dla złego hasła i dla nieistniejącego konta. |
+| C1 | Walidacja e-maila na serwerze | `filter_var($email, FILTER_VALIDATE_EMAIL)` w `register()`; zły format daje „Podaj prawidłowy adres e-mail.” |
 | D1 | UserRepository: singleton / DI | DI: repozytoria są tworzone raz w `public/index.php` i trafiają do kontrolerów przez fabryki w `Routing`. Jedno połączenie PDO na żądanie (`Database::connect()`). DI zamiast singletonu, bo łatwiej je podmienić w testach. |
 | E1 | Logowanie tylko przez HTTPS | nginx: port 80 przekierowuje (301) na `https://`, port 443 z certyfikatem (`docker/nginx/`). `curl -I http://localhost:8080/login` daje `Location: https://localhost/login`. |
 | A2 | Login i rejestracja: dane tylko z POST | `login()` i `register()`: GET tylko wyświetla formularz, dane czyta wyłącznie gałąź POST. Trasy w `public/index.php` to biała lista metod (np. PUT `/login` daje 404). |
@@ -243,9 +245,9 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 | C3 | Ciasteczko HttpOnly | `session_set_cookie_params()` w `public/index.php`. Nagłówek: `Set-Cookie: PHPSESSID=...; path=/; secure; HttpOnly; SameSite=Lax`. |
 | D3 | Ciasteczko Secure | `'secure' => true` - cały ruch idzie przez HTTPS (E1). |
 | E3 | SameSite | `Lax`, a nie `Strict`: przy `Strict` osoba wchodząca z linku w mailu (newsletter) widziałaby się jako wylogowana. `Lax` i tak nie dołącza ciasteczka do formularzy POST z obcych stron. |
-| A4 | Limit prób logowania | 5 nieudanych prób w ciągu 15 minut dla jednego e-maila blokuje logowanie na 15 minut (kod 429, „Too many failed sign-in attempts...”). Blokada jest sprawdzana przed hasłem, więc w tym czasie nawet dobre hasło nie przechodzi. |
+| A4 | Limit prób logowania | 5 nieudanych prób w ciągu 15 minut dla jednego e-maila blokuje logowanie na 15 minut (kod 429, „Zbyt wiele nieudanych prób logowania...”). Blokada jest sprawdzana przed hasłem, więc w tym czasie nawet dobre hasło nie przechodzi. |
 | B4 | Złożoność hasła | Minimum 8 znaków (serwer i `minlength`), maksimum 72 bajty (dalszą część hasła bcrypt i tak pomija). |
-| C4 | Sprawdzanie e-maila przy rejestracji | `findByEmail()` i unikalny indeks `users_email_unique`. Zajęty e-mail kończy się tym samym przekierowaniem i komunikatem co nowe konto („If this email address was not used before...”). |
+| C4 | Sprawdzanie e-maila przy rejestracji | `findByEmail()` i unikalny indeks `users_email_unique`. Zajęty e-mail kończy się tym samym przekierowaniem i komunikatem co nowe konto („Dziękujemy za rejestrację!...”). |
 | D4 | Escapowanie w widokach (XSS) | `htmlspecialchars()` w widokach, `textContent` w `public/js/loops.js`. Pętla z tytułem `<img src=x onerror=...>` wyświetla się jako zwykły tekst. |
 | E4 | Brak surowych błędów na produkcji | `php.ini-production` (`display_errors = Off`, błędy w `docker compose logs php`), `expose_php = Off` (brak nagłówka z wersją PHP). Wyjątki łapie `public/index.php` i pokazuje ogólną stronę 500. nginx wykonuje tylko `index.php`, więc `/views/admin.html.php` daje 404. |
 | A5 | Sensowne kody HTTP | 303 po formularzach, 400 (zły filtr), 401 (API bez logowania), 403 (zła rola, zły CSRF), 404, 429 (blokada logowania), 500; w API także 201 i 204. |
@@ -274,15 +276,24 @@ Znane ograniczenia:
 ## Collaby
 1. Zalogowany producent (nie autor pętli) otwiera `/loops/{id}/collab`, wgrywa swoją wersję (MP3/WAV do 15 MB, ten sam `UploadService` co przy pętlach) i dopisuje wiadomość.
 2. Collab trafia do bazy ze statusem `pending`; zapis wiersza i pliku jest w jednej transakcji.
-3. Autor pętli widzi na jej stronie oczekujące collaby z odtwarzaczem i przyciskami „Accept” i „Reject”. Kliknięcie wysyła `PATCH /api/collabs/{id}` (Fetch, JSON) i zmienia status bez przeładowania strony.
+3. Autor pętli widzi na jej stronie oczekujące collaby z odtwarzaczem i przyciskami „Zaakceptuj” i „Odrzuć”. Kliknięcie wysyła `PATCH /api/collabs/{id}` (Fetch, JSON) i zmienia status bez przeładowania strony.
 4. Zapytanie `UPDATE ... WHERE status = 'pending'` zmienia status tylko raz - druga decyzja (np. z drugiej karty) dostaje 422.
-5. Zaakceptowane collaby widzą i słyszą wszyscy pod pętlą. Na profilu są tabele „Incoming” (collaby do moich pętli) i „Sent” (moje collaby), ze statusem.
+5. Zaakceptowane collaby widzą i słyszą wszyscy pod pętlą. Na profilu są tabele „Przychodzące” (collaby do moich pętli) i „Wysłane” (moje collaby), ze statusem.
+
+## Tłumaczenia (PL/EN)
+- Wszystkie teksty interfejsu, komunikaty walidacji, błędy (także w JSON-ie z API) i e-maile są w `lang/pl.php` i `lang/en.php` jako `klucz => tekst`, np. `'loops.title' => 'Przeglądaj pętle'`. Oba pliki mają te same klucze.
+- `src/Service/Translator.php` zwraca tekst dla klucza i podstawia parametry, np. `'Tytuł może mieć najwyżej {max} znaków.'`. Kontrolery wołają `$this->t('klucz')`, widoki `$t('klucz')` (wynik jest już przepuszczony przez `htmlspecialchars()`).
+- `UploadService` i `LoopFilter` nie znają języka strony, więc rzucają `ValidationException` z kluczem tekstu, a kontroler zamienia go na komunikat.
+- Domyślny język to polski. Przełącznik PL/EN w nagłówku to formularz `POST /language` z tokenem CSRF. Zapisuje ciasteczko `lang` (na rok, `HttpOnly`, `Secure`, `SameSite=Lax`) i wraca na tę samą stronę. Adres powrotu musi być ścieżką w serwisie (np. `/loops?genre=Trap`), inny (`//evil.com`, `https://...`) daje `/`, więc nie ma open redirect. Nieznana wartość ciasteczka = polski.
+- Razem z językiem zmienia się `<html lang="pl|en">` (czytnik ekranu czyta z właściwą wymową) i format daty (`08.12.2026` / `8 Dec 2026`).
+- JavaScript nie ma tekstów na sztywno: komunikaty dla `loops.js` przygotowuje PHP w atrybucie `data-messages`.
+- Nazwy gatunków i tonacji (`Trap`, `C minor`) oraz planów (`Starter`, `Pro`) to dane z bazy, więc się nie tłumaczą.
 
 ## E-mail i CRON
 ### Mail po rejestracji (PHPMailer + Mailpit)
 - Po rejestracji `SecurityController` wywołuje `MailService` (`src/Service/MailService.php`), który wysyła wiadomość przez SMTP (PHPMailer) na `mailpit:1025`.
 - Lokalnie poczta nie wychodzi do internetu: Mailpit przechwytuje ją i pokazuje na http://localhost:8025 (treść, nagłówki i źródło wiadomości).
-- Nowe konto dostaje mail powitalny z imieniem. Przy zajętym adresie właściciel konta dostaje ostrzeżenie o próbie rejestracji, a formularz pokazuje ten sam komunikat co przy nowym koncie (nie zdradza, kto ma u nas konto).
+- Nowe konto dostaje mail powitalny z imieniem, w języku, w którym użytkownik oglądał stronę (PL albo EN). Przy zajętym adresie właściciel konta dostaje ostrzeżenie o próbie rejestracji, a formularz pokazuje ten sam komunikat co przy nowym koncie (nie zdradza, kto ma u nas konto).
 - Awaria serwera poczty nie cofa rejestracji: konto zostaje zapisane, przekierowanie dostaje `?mail=failed`, użytkownik widzi krótki komunikat, a szczegóły trafiają do logu (`docker compose logs php`).
 - Test awarii: `docker compose stop mailpit`, rejestracja nowego konta, `docker compose logs php`, na koniec `docker compose start mailpit`.
 - Konfiguracja w `config.php`: `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME` ze zmiennych środowiskowych (domyślnie Mailpit).

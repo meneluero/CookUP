@@ -41,7 +41,7 @@ Obecnie:
 - `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról, `Collab` ze stałymi statusów):
   prywatne pola i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
   `audioPath` / `coverPath` i listy dozwolonych `GENRES` / `KEYS`; format (mp3/wav) wynika z rozszerzenia pliku.
-  `Collab` może nie mieć autora (`userId` = null po usunięciu konta - "Deleted account").
+  `Collab` może nie mieć autora (`userId` i `getAuthorName()` = null po usunięciu konta; tekst „Usunięte konto” daje widok).
 - `src/Repository/` - repozytoria w namespace `App\Repository`, dziedziczą po `Repository`
   (`transaction()` - kilka operacji w jednej transakcji). Cały SQL jest tutaj (prepared statements),
   wiersze z bazy mapujemy na encje. `LoopRepository` czyta z widoku `loop_details` (pętla + nazwa autora).
@@ -55,8 +55,9 @@ Obecnie:
   W sesji trzymamy tylko `user_id`, `user_name` i `csrf_token`. Roli nie trzymamy w sesji - zawsze czytamy ją z bazy.
 - `AppController` - wspólne metody: `isPost()`, `redirect()` (303), `requireLogin()`, `requireUser()`,
   `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`,
-  `isPostTooLarge()` (formularz z plikami większy niż post_max_size). `render()` dodaje do każdego widoku `csrfToken` i `currentUserName`.
-- `ApiController` - baza kontrolerów `/api/...`: `json()`, `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
+  `isPostTooLarge()` (formularz z plikami większy niż post_max_size), `t()` (tekst z `lang/`). `render()` dodaje do każdego widoku
+  `csrfToken`, `currentUserName`, `lang`, `dateFormat`, `currentUrl` i funkcję `$t('klucz', [parametry])` (wynik już po `htmlspecialchars()`).
+- `ApiController` - baza kontrolerów `/api/...`: `json()`, `jsonError()` (`{"error": tekst z lang/}`), `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
   przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
   więc te same `requireUser()` / `requireCsrfToken()` działają w API.
 - `LoopApiController` - `GET /api/loops` (filtry z query, `LoopFilter`, zła wartość = 400) oraz
@@ -68,8 +69,14 @@ Obecnie:
   Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
   błąd poczty idzie do logu i daje `?mail=failed`, konto zostaje zapisane.
 - `src/Service/` - serwisy w namespace `App\Service`: `MailService` (PHPMailer, SMTP z `config.php`,
-  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025) i `UploadService` (sprawdza plik: finfo,
-  rozszerzenie, rozmiar; zapisuje pod losową nazwą do `public/uploads/audio|covers`, kasuje pliki).
+  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025; treść w języku strony), `UploadService` (sprawdza plik: finfo,
+  rozszerzenie, rozmiar; zapisuje pod losową nazwą do `public/uploads/audio|covers`, kasuje pliki) i `Translator`
+  (tekst dla klucza z `lang/pl.php` / `lang/en.php`, parametry `{nazwa}`; brakujący klucz wraca jako sam klucz).
+- `src/Exception/ValidationException.php` - błąd walidacji z kluczem tekstu i parametrami; rzucają go klasy bez
+  dostępu do tłumaczeń (`UploadService`, `LoopFilter`), a kontroler zamienia klucz na tekst.
+- `lang/pl.php`, `lang/en.php` - wszystkie teksty interfejsu, walidacji, błędów API i maili (te same klucze w obu plikach).
+  Polski jest domyślny. `LanguageController` - `POST /language` (CSRF): ciasteczko `lang` na rok i powrót pod adres
+  z pola `back` (tylko ścieżka w serwisie, inaczej `/`). Gatunki, tonacje i nazwy planów to dane - nie tłumaczymy ich.
 - `LoopController` - lista (`/loops`), szczegóły, upload (`/loops/new`: limit Startera w PHP, zapis pętli
   i plików w transakcji) i pobieranie (`/loops/{id}/download`: Starter tylko MP3 i własne pliki).
   Na stronie pętli autor widzi wszystkie collaby, pozostali tylko zaakceptowane.
@@ -104,7 +111,6 @@ Obecnie:
   tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`.
 
 Planowane (jeszcze ich nie ma):
-- `lang/` - tłumaczenia `pl.php` i `en.php`.
 - plik crona i skrypt newslettera.
 - `tests/` - testy PHPUnit.
 
@@ -115,7 +121,8 @@ Planowane (jeszcze ich nie ma):
 - Kontroler przygotowuje dane, a widok tylko je wyświetla.
 - Dane wyświetlane w HTML zabezpieczaj przez `htmlspecialchars()`.
 - Bez duplikacji kodu: wspólny layout i komponenty, bazowy Controller i Repository.
-- Interfejs po polsku (domyślnie) i po angielsku.
+- Interfejs po polsku (domyślnie) i po angielsku. Nowy tekst = nowy klucz w `lang/pl.php` i `lang/en.php` jednocześnie;
+  bez tekstów na sztywno w widokach, kontrolerach i JS (JS dostaje teksty od PHP w atrybutach `data-`).
 - Nie dodawaj frameworków ani bibliotek bez pytania.
 - Commity małe, w formacie `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `style:`, `chore:`. Commituj tylko na wyraźną prośbę.
 - Agent nie commituje ani nie pushuje - robi to autor. Agent proponuje tylko treść commita.
