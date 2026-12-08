@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -8,15 +8,17 @@
 
     <main class="page">
         <div class="page-intro">
-            <h1>Send a collab</h1>
+            <h1><?= $t('collab.send.title') ?></h1>
             <p>
-                Add your part to <a href="/loops/<?= $loop->getId() ?>"><?= htmlspecialchars($loop->getTitle()) ?></a>
-                by <?= htmlspecialchars($loop->getProducer()) ?> and send it back. The author decides whether to accept it.
+                <?= $t('collab.send.lead_before') ?>
+                <a href="/loops/<?= $loop->getId() ?>"><?= htmlspecialchars($loop->getTitle()) ?></a>
+                (<?= $t('loop.prod') ?> <?= htmlspecialchars($loop->getProducer()) ?>)
+                <?= $t('collab.send.lead_after') ?>
             </p>
         </div>
 
         <audio controls preload="metadata" src="<?= htmlspecialchars($loop->getAudioPath()) ?>" class="loop-audio">
-            <a href="<?= htmlspecialchars($loop->getAudioPath()) ?>">Listen to <?= htmlspecialchars($loop->getTitle()) ?></a>
+            <a href="<?= htmlspecialchars($loop->getAudioPath()) ?>"><?= $t('collab.send.listen', ['title' => $loop->getTitle()]) ?></a>
         </audio>
 
         <?php if ($errors !== []): ?>
@@ -30,27 +32,25 @@
         <?php endif; ?>
 
         <?php if ($hasPending): ?>
-            <p class="notice" role="status">
-                Your collab for this loop is waiting for review. You can send another one after the author decides.
-            </p>
-            <p><a href="/loops/<?= $loop->getId() ?>" class="button">Back to the loop</a></p>
+            <p class="notice" role="status"><?= $t('collab.send.pending') ?></p>
+            <p><a href="/loops/<?= $loop->getId() ?>" class="button"><?= $t('collab.send.back') ?></a></p>
         <?php else: ?>
             <form action="/loops/<?= $loop->getId() ?>/collab" method="post" enctype="multipart/form-data" class="panel upload-form">
                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
 
                 <div class="field field--wide">
-                    <label for="audio">Your version (audio file)</label>
+                    <label for="audio"><?= $t('collab.send.audio') ?></label>
                     <input type="file" id="audio" name="audio" accept=".mp3,.wav,audio/mpeg,audio/wav" aria-describedby="audio-hint" required>
-                    <p id="audio-hint" class="field-hint">MP3 or WAV, up to 15 MB.</p>
+                    <p id="audio-hint" class="field-hint"><?= $t('upload.audio.hint', ['mb' => $maxAudioMb]) ?></p>
                 </div>
 
                 <div class="field field--wide">
-                    <label for="message">Message to the author (optional)</label>
+                    <label for="message"><?= $t('collab.send.message') ?></label>
                     <textarea id="message" name="message" rows="3" maxlength="500"><?= htmlspecialchars($message) ?></textarea>
                 </div>
 
                 <div class="field--wide">
-                    <button type="submit" class="button button--primary">Send collab</button>
+                    <button type="submit" class="button button--primary"><?= $t('collab.send.submit') ?></button>
                 </div>
             </form>
         <?php endif; ?>

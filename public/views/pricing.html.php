@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -8,8 +8,8 @@
 
     <main class="page">
         <div class="page-intro">
-            <h1>Pick your plan</h1>
-            <p>Start for free. Switch to Pro when you need more uploads and lossless downloads.</p>
+            <h1><?= $t('pricing.title') ?></h1>
+            <p><?= $t('pricing.lead') ?></p>
         </div>
 
         <?php if ($notice !== null): ?>
@@ -17,16 +17,16 @@
         <?php endif; ?>
 
         <section aria-labelledby="plans-heading">
-            <h2 id="plans-heading">Plans</h2>
+            <h2 id="plans-heading"><?= $t('pricing.plans') ?></h2>
             <div class="plans">
                 <?php foreach ($plans as $plan): ?>
                     <article class="panel plan<?= $plan['highlighted'] ? ' plan--highlighted' : '' ?>">
                         <header class="plan-header">
                             <?php if ($plan['highlighted']): ?>
-                                <p class="plan-badge">Most popular</p>
+                                <p class="plan-badge"><?= $t('pricing.popular') ?></p>
                             <?php endif; ?>
                             <h3><?= htmlspecialchars($plan['name']) ?></h3>
-                            <p class="plan-price"><strong><?= htmlspecialchars($plan['price']) ?></strong> / month</p>
+                            <p class="plan-price"><strong><?= htmlspecialchars($plan['price']) ?></strong> <?= $t('pricing.per_month') ?></p>
                             <p class="plan-note"><?= htmlspecialchars($plan['note']) ?></p>
                         </header>
 
@@ -53,12 +53,12 @@
         </section>
 
         <section aria-labelledby="compare-heading">
-            <h2 id="compare-heading">Compare plans</h2>
+            <h2 id="compare-heading"><?= $t('pricing.compare') ?></h2>
             <table class="compare-table">
-                <caption class="visually-hidden">Starter and Pro features side by side</caption>
+                <caption class="visually-hidden"><?= $t('pricing.compare.caption') ?></caption>
                 <thead>
                     <tr>
-                        <th scope="col">Feature</th>
+                        <th scope="col"><?= $t('pricing.compare.feature') ?></th>
                         <th scope="col">Starter</th>
                         <th scope="col">Pro</th>
                     </tr>

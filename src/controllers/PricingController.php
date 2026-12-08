@@ -17,43 +17,48 @@ final class PricingController extends AppController
     {
         $userId = $this->currentUserId();
         $currentRole = $userId === null ? null : $this->userRepository->find($userId)?->getRole();
+        $limit = ['limit' => User::STARTER_LOOP_LIMIT];
 
         $this->render('pricing', [
-            'pageTitle' => 'Pricing | CookUP+',
+            'pageTitle' => $this->t('nav.pricing') . ' | CookUP+',
             'activeNav' => 'pricing',
-            'notice' => isset($_GET['upgraded']) ? 'Your account is now Pro. Upload as many loops as you like.' : null,
+            'notice' => isset($_GET['upgraded']) ? $this->t('pricing.notice.upgraded') : null,
             'plans' => [
                 [
                     'name' => 'Starter',
-                    'price' => '$0',
-                    'note' => 'Free forever',
+                    'price' => $this->t('pricing.price_free'),
+                    'note' => $this->t('pricing.starter.note'),
                     'features' => [
-                        'Upload up to ' . User::STARTER_LOOP_LIMIT . ' loops',
-                        'Download loops as MP3',
-                        'Send collabs to other producers',
-                        'Save favorite loops',
+                        $this->t('pricing.feature.upload_limit', $limit),
+                        $this->t('pricing.feature.download_mp3'),
+                        $this->t('pricing.feature.collabs'),
+                        $this->t('pricing.feature.favorites'),
                     ],
                     'highlighted' => false,
                     'cta' => $this->planAction(User::ROLE_STARTER, $currentRole),
                 ],
                 [
                     'name' => 'Pro',
-                    'price' => '$0',
-                    'note' => 'Free during the beta - no payment needed',
+                    'price' => $this->t('pricing.price_free'),
+                    'note' => $this->t('pricing.pro.note'),
                     'features' => [
-                        'Unlimited loop uploads',
-                        'Download loops as lossless WAV or MP3',
-                        'Send collabs to other producers',
-                        'Save favorite loops',
+                        $this->t('pricing.feature.upload_unlimited'),
+                        $this->t('pricing.feature.download_wav'),
+                        $this->t('pricing.feature.collabs'),
+                        $this->t('pricing.feature.favorites'),
                     ],
                     'highlighted' => true,
                     'cta' => $this->planAction(User::ROLE_PRO, $currentRole),
                 ],
             ],
             'comparison' => [
-                ['feature' => 'Loop uploads', 'starter' => 'Up to ' . User::STARTER_LOOP_LIMIT, 'pro' => 'Unlimited'],
-                ['feature' => 'Download format', 'starter' => 'MP3', 'pro' => 'WAV or MP3'],
-                ['feature' => 'Collabs and favorites', 'starter' => 'Yes', 'pro' => 'Yes'],
+                [
+                    'feature' => $this->t('pricing.compare.uploads'),
+                    'starter' => $this->t('pricing.compare.up_to', $limit),
+                    'pro' => $this->t('pricing.compare.unlimited'),
+                ],
+                ['feature' => $this->t('pricing.compare.format'), 'starter' => 'MP3', 'pro' => $this->t('pricing.compare.wav_or_mp3')],
+                ['feature' => $this->t('pricing.compare.collabs'), 'starter' => $this->t('pricing.compare.yes'), 'pro' => $this->t('pricing.compare.yes')],
             ],
         ]);
     }
@@ -79,18 +84,18 @@ final class PricingController extends AppController
     {
         if ($currentRole === null) {
             return $planRole === User::ROLE_STARTER
-                ? ['type' => 'link', 'label' => 'Create free account', 'href' => '/register']
-                : ['type' => 'link', 'label' => 'Sign in to upgrade', 'href' => '/login'];
+                ? ['type' => 'link', 'label' => $this->t('pricing.cta.create_account'), 'href' => '/register']
+                : ['type' => 'link', 'label' => $this->t('pricing.cta.sign_in_to_upgrade'), 'href' => '/login'];
         }
 
         if ($currentRole === $planRole) {
-            return ['type' => 'label', 'label' => 'Your current plan'];
+            return ['type' => 'label', 'label' => $this->t('pricing.cta.current')];
         }
 
         if ($currentRole === User::ROLE_STARTER) {
-            return ['type' => 'upgrade', 'label' => 'Upgrade to Pro'];
+            return ['type' => 'upgrade', 'label' => $this->t('pricing.cta.upgrade')];
         }
 
-        return ['type' => 'label', 'label' => $currentRole === User::ROLE_ADMIN ? 'Included for admins' : 'Included in Pro'];
+        return ['type' => 'label', 'label' => $this->t($currentRole === User::ROLE_ADMIN ? 'pricing.cta.included_admin' : 'pricing.cta.included_pro')];
     }
 }

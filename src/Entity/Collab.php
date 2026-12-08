@@ -82,9 +82,10 @@ final class Collab
         return $this->status === self::STATUS_PENDING;
     }
 
-    public function getAuthorName(): string
+    // null, gdy autor usunął konto - etykietę "usunięte konto" w odpowiednim języku daje widok
+    public function getAuthorName(): ?string
     {
-        return $this->authorName ?? 'Deleted account';
+        return $this->authorName;
     }
 
     public function getLoopTitle(): string

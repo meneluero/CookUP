@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -10,20 +10,20 @@
     <main class="page"
           data-messages="<?= htmlspecialchars(json_encode($messages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?>"
           data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
-        <nav aria-label="Breadcrumb" class="breadcrumb">
+        <nav aria-label="<?= $t('loop.breadcrumb') ?>" class="breadcrumb">
             <ol>
-                <li><a href="/loops">Loops</a></li>
+                <li><a href="/loops"><?= $t('nav.loops') ?></a></li>
                 <li><a href="/loops?genre=<?= urlencode($loop->getGenre()) ?>"><?= htmlspecialchars($loop->getGenre()) ?></a></li>
                 <li aria-current="page"><?= htmlspecialchars($loop->getTitle()) ?></li>
             </ol>
         </nav>
 
         <article class="loop-detail">
-            <img src="<?= htmlspecialchars($loop->getCoverPath()) ?>" alt="Cover art for <?= htmlspecialchars($loop->getTitle()) ?>" width="300" height="300" class="loop-cover">
+            <img src="<?= htmlspecialchars($loop->getCoverPath()) ?>" alt="<?= $t('loop.cover_alt', ['title' => $loop->getTitle()]) ?>" width="300" height="300" class="loop-cover">
 
             <div class="loop-detail-info">
                 <h1><?= htmlspecialchars($loop->getTitle()) ?></h1>
-                <p class="row-meta">prod. <?= htmlspecialchars($loop->getProducer()) ?></p>
+                <p class="row-meta"><?= $t('loop.prod') ?> <?= htmlspecialchars($loop->getProducer()) ?></p>
                 <ul class="tags">
                     <li><?= $loop->getBpm() ?> BPM</li>
                     <li><?= htmlspecialchars($loop->getMusicalKey()) ?></li>
@@ -39,16 +39,16 @@
 
                     <!-- serwer i tak sprawdza uprawnienia w /loops/{id}/download; tu tylko nie kusimy przyciskiem, który da 403 -->
                     <?php if ($downloadState === 'allowed'): ?>
-                        <a href="/loops/<?= $loop->getId() ?>/download" class="button">Download <?= strtoupper($loop->getAudioFormat()) ?></a>
+                        <a href="/loops/<?= $loop->getId() ?>/download" class="button"><?= $t('loop.download', ['format' => strtoupper($loop->getAudioFormat())]) ?></a>
                     <?php elseif ($downloadState === 'sign-in'): ?>
-                        <a href="/login" class="button">Sign in to download</a>
+                        <a href="/login" class="button"><?= $t('loop.sign_in_to_download') ?></a>
                     <?php endif; ?>
 
                     <?php $favoriteLoop = $loop; require __DIR__ . '/partials/favorite-button.html.php'; ?>
                 </div>
 
                 <?php if ($downloadState === 'upgrade'): ?>
-                    <p class="row-note">WAV downloads are available on the Pro plan. <a href="/pricing">Upgrade to Pro</a></p>
+                    <p class="row-note"><?= $t('loop.wav_pro_only') ?> <a href="/pricing"><?= $t('pricing.cta.upgrade') ?></a></p>
                 <?php endif; ?>
 
                 <p role="status" class="status" data-status></p>
@@ -61,47 +61,48 @@
         </article>
 
         <section aria-labelledby="collabs-heading" class="collabs">
-            <h2 id="collabs-heading">Collabs (<?= count($collabs) ?>)</h2>
+            <h2 id="collabs-heading"><?= $t('collab.heading', ['count' => count($collabs)]) ?></h2>
 
             <?php if ($notice !== null): ?>
                 <p role="status" class="notice"><?= htmlspecialchars($notice) ?></p>
             <?php endif; ?>
 
             <?php if ($collabState === 'owner'): ?>
-                <p class="row-note">Producers send you their own versions of this loop. Listen and accept the ones you like.</p>
+                <p class="row-note"><?= $t('collab.owner_hint') ?></p>
             <?php elseif ($collabState === 'pending'): ?>
-                <p class="row-note">Your collab for this loop is waiting for review.</p>
+                <p class="row-note"><?= $t('collab.pending_hint') ?></p>
             <?php elseif ($collabState === 'send'): ?>
-                <a href="/loops/<?= $loop->getId() ?>/collab" class="button button--primary">Send a collab</a>
+                <a href="/loops/<?= $loop->getId() ?>/collab" class="button button--primary"><?= $t('collab.send.button') ?></a>
             <?php else: ?>
-                <a href="/login" class="button">Sign in to send a collab</a>
+                <a href="/login" class="button"><?= $t('collab.sign_in_to_send') ?></a>
             <?php endif; ?>
 
             <?php if ($collabs === []): ?>
-                <p class="row-note"><?= $isOwner ? 'No collabs yet.' : 'No accepted collabs yet.' ?></p>
+                <p class="row-note"><?= $t($isOwner ? 'collab.none_owner' : 'collab.none_accepted') ?></p>
             <?php else: ?>
                 <ul class="row-list">
                     <?php foreach ($collabs as $collab): ?>
-                        <?php $author = htmlspecialchars($collab->getAuthorName()); ?>
+                        <?php $authorName = $collab->getAuthorName() ?? $deletedAuthor; ?>
+                        <?php $author = htmlspecialchars($authorName); ?>
                         <li class="row-card" data-collab="<?= $collab->getId() ?>">
                             <div>
                                 <!-- tabindex="-1": po decyzji przyciski znikają, a fokus przechodzi na nagłówek (loops.js) -->
                                 <h3 tabindex="-1">
                                     <?= $author ?>
-                                    <span class="badge badge--<?= $collab->getStatus() ?>" data-collab-badge><?= ucfirst($collab->getStatus()) ?></span>
+                                    <span class="badge badge--<?= $collab->getStatus() ?>" data-collab-badge><?= $t('collab.status.' . $collab->getStatus()) ?></span>
                                 </h3>
                                 <?php if ($collab->getMessage() !== null): ?>
                                     <p class="row-meta"><?= htmlspecialchars($collab->getMessage()) ?></p>
                                 <?php endif; ?>
                                 <audio controls preload="none" src="<?= htmlspecialchars($collab->getAudioPath()) ?>">
-                                    <a href="<?= htmlspecialchars($collab->getAudioPath()) ?>">Listen to the collab from <?= $author ?></a>
+                                    <a href="<?= htmlspecialchars($collab->getAudioPath()) ?>"><?= $t('collab.listen', ['name' => $authorName]) ?></a>
                                 </audio>
                             </div>
                             <?php if ($isOwner && $collab->isPending()): ?>
                                 <!-- decyzja przez PATCH /api/collabs/{id} (loops.js); serwer i tak sprawdza, czy to autor pętli -->
                                 <div class="row-actions" data-collab-actions>
-                                    <button type="button" class="button button--primary" data-collab-review="accepted">Accept<span class="visually-hidden"> collab from <?= $author ?></span></button>
-                                    <button type="button" class="button button--danger" data-collab-review="rejected">Reject<span class="visually-hidden"> collab from <?= $author ?></span></button>
+                                    <button type="button" class="button button--primary" data-collab-review="accepted"><?= $t('collab.accept') ?><span class="visually-hidden"> <?= $t('collab.hidden_from', ['name' => $authorName]) ?></span></button>
+                                    <button type="button" class="button button--danger" data-collab-review="rejected"><?= $t('collab.reject') ?><span class="visually-hidden"> <?= $t('collab.hidden_from', ['name' => $authorName]) ?></span></button>
                                 </div>
                             <?php endif; ?>
                         </li>

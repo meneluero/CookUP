@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Exception\ValidationException;
 use finfo;
-use InvalidArgumentException;
 use RuntimeException;
 
 /*
@@ -35,28 +35,29 @@ final class UploadService
 
     /**
      * Sprawdza przesłany plik i zwraca ścieżkę, pod którą zapisze go move() (np. /uploads/audio/3f2a...mp3).
-     * Zły plik = InvalidArgumentException z komunikatem dla użytkownika.
+     * Zły plik = ValidationException z kluczem tekstu, np. upload.audio.type (przetłumaczy go kontroler).
      *
      * @param array<string, mixed>|null $file element tablicy $_FILES
      * @param array<string, string> $types MIME => rozszerzenie (AUDIO_TYPES albo IMAGE_TYPES)
+     * @param string $field 'audio' albo 'cover' - którego pola formularza dotyczy komunikat
      */
-    public function check(?array $file, array $types, int $maxBytes, string $folder, string $label): string
+    public function check(?array $file, array $types, int $maxBytes, string $folder, string $field): string
     {
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 
         if ($error === UPLOAD_ERR_NO_FILE) {
-            throw new InvalidArgumentException('Choose the ' . $label . '.');
+            throw new ValidationException('upload.' . $field . '.missing');
         }
 
         $tooBig = $error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE
             || ($error === UPLOAD_ERR_OK && (int) $file['size'] > $maxBytes);
 
         if ($tooBig) {
-            throw new InvalidArgumentException(ucfirst($label) . ' can have at most ' . intdiv($maxBytes, 1024 * 1024) . ' MB.');
+            throw new ValidationException('upload.' . $field . '.too_large', ['mb' => intdiv($maxBytes, 1024 * 1024)]);
         }
 
         if ($error !== UPLOAD_ERR_OK) {
-            throw new InvalidArgumentException('Could not upload the ' . $label . '. Please try again.');
+            throw new ValidationException('upload.' . $field . '.failed');
         }
 
         $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']) ?: '';
@@ -65,7 +66,7 @@ final class UploadService
 
         // zawartość i rozszerzenie z nazwy muszą być z listy - np. skrypt PHP przemianowany na .png odpada
         if (!isset($types[$mimeType]) || !in_array($nameExtension === 'jpeg' ? 'jpg' : $nameExtension, $extensions, true)) {
-            throw new InvalidArgumentException(ucfirst($label) . ' must be ' . strtoupper(implode(', ', $extensions)) . '.');
+            throw new ValidationException('upload.' . $field . '.type');
         }
 
         // losowa nazwa: nie da się zgadnąć adresu ani nadpisać cudzego pliku

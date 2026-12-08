@@ -33,8 +33,8 @@ function syncThemeToggle() {
     }
 
     const isDark = getCurrentTheme() === 'dark';
+    // etykieta ("Ciemny motyw") jest stała z PHP w języku strony - zmienia się tylko stan przycisku
     themeToggle.setAttribute('aria-pressed', String(isDark));
-    themeToggle.setAttribute('aria-label', isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw');
 }
 
 function setTheme(theme, remember = true) {

@@ -6,12 +6,12 @@ namespace App\Controller;
 
 use App\Entity\Loop;
 use App\Entity\User;
+use App\Exception\ValidationException;
 use App\Repository\CollabRepository;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Service\UploadService;
-use InvalidArgumentException;
 use Throwable;
 
 final class LoopController extends AppController
@@ -29,7 +29,7 @@ final class LoopController extends AppController
     public function index(): void
     {
         $this->render('loops', [
-            'pageTitle' => 'Browse loops | CookUP+',
+            'pageTitle' => $this->t('loops.title') . ' | CookUP+',
             'activeNav' => 'loops',
             'genres' => $this->loopRepository->findGenres(),
             'keys' => $this->loopRepository->findKeys(),
@@ -68,13 +68,14 @@ final class LoopController extends AppController
             // autor pętli widzi wszystkie collaby (i ocenia oczekujące), pozostali tylko zaakceptowane
             'isOwner' => $isOwner,
             'collabs' => $this->collabRepository->findByLoop($id, onlyAccepted: !$isOwner),
+            'deletedAuthor' => $this->t('collab.deleted_author'),
             'collabState' => match (true) {
                 $user === null => 'sign-in',
                 $isOwner => 'owner',
                 $this->collabRepository->hasPending($id, $user->getId()) => 'pending',
                 default => 'send',
             },
-            'notice' => ($_GET['collab'] ?? '') === 'sent' ? 'Your collab was sent. The author of the loop will review it.' : null,
+            'notice' => ($_GET['collab'] ?? '') === 'sent' ? $this->t('collab.notice.sent') : null,
             'messages' => $this->scriptMessages(),
             'scripts' => ['/js/loops.js'],
         ]);
@@ -92,7 +93,10 @@ final class LoopController extends AppController
 
         if ($this->isPostTooLarge()) {
             http_response_code(413);
-            $this->renderUploadForm($user, ['errors' => ['The files are too large. Audio can have at most 15 MB and the cover 2 MB.']]);
+            $this->renderUploadForm($user, ['errors' => [$this->t('upload.error.too_large', [
+                'audio' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024,
+                'cover' => UploadService::MAX_IMAGE_BYTES / 1024 / 1024,
+            ])]]);
             return;
         }
 
@@ -116,18 +120,18 @@ final class LoopController extends AppController
 
         try {
             $audioPath = $this->uploadService->check(
-                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'audio', 'audio file',
+                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'audio', 'audio',
             );
-        } catch (InvalidArgumentException $exception) {
-            $errors[] = $exception->getMessage();
+        } catch (ValidationException $exception) {
+            $errors[] = $this->t($exception->getMessage(), $exception->params);
         }
 
         try {
             $coverPath = $this->uploadService->check(
-                $_FILES['cover'] ?? null, UploadService::IMAGE_TYPES, UploadService::MAX_IMAGE_BYTES, 'covers', 'cover image',
+                $_FILES['cover'] ?? null, UploadService::IMAGE_TYPES, UploadService::MAX_IMAGE_BYTES, 'covers', 'cover',
             );
-        } catch (InvalidArgumentException $exception) {
-            $errors[] = $exception->getMessage();
+        } catch (ValidationException $exception) {
+            $errors[] = $this->t($exception->getMessage(), $exception->params);
         }
 
         if ($errors !== []) {
@@ -162,7 +166,7 @@ final class LoopController extends AppController
             error_log('Loop upload failed: ' . $exception->getMessage());
 
             http_response_code(500);
-            $this->renderUploadForm($user, ['errors' => ['Could not save the loop. Please try again.'], 'form' => $form]);
+            $this->renderUploadForm($user, ['errors' => [$this->t('upload.error.save_failed')], 'form' => $form]);
             return;
         }
 
@@ -182,7 +186,7 @@ final class LoopController extends AppController
         }
 
         if (!$this->canDownload($user, $loop)) {
-            $this->forbidden('Starter accounts can download MP3 loops only. Upgrade to Pro on the Pricing page to download WAV files.');
+            $this->forbidden($this->t('download.error.wav_pro_only'));
         }
 
         // nazwa pliku z tytułu, tylko bezpieczne znaki (cudzysłów w nagłówku zepsułby Content-Disposition)
@@ -214,25 +218,25 @@ final class LoopController extends AppController
         $errors = [];
 
         if ($form['title'] === '') {
-            $errors[] = 'Enter a title.';
+            $errors[] = $this->t('upload.error.title_required');
         } elseif (mb_strlen($form['title']) > Loop::MAX_TITLE_LENGTH) {
-            $errors[] = 'Title can have at most ' . Loop::MAX_TITLE_LENGTH . ' characters.';
+            $errors[] = $this->t('upload.error.title_too_long', ['max' => Loop::MAX_TITLE_LENGTH]);
         }
 
         if (!in_array($form['genre'], Loop::GENRES, true)) {
-            $errors[] = 'Choose a genre from the list.';
+            $errors[] = $this->t('upload.error.genre');
         }
 
         if (!ctype_digit($form['bpm']) || (int) $form['bpm'] < Loop::MIN_BPM || (int) $form['bpm'] > Loop::MAX_BPM) {
-            $errors[] = 'BPM must be a whole number between ' . Loop::MIN_BPM . ' and ' . Loop::MAX_BPM . '.';
+            $errors[] = $this->t('validation.bpm', ['min' => Loop::MIN_BPM, 'max' => Loop::MAX_BPM]);
         }
 
         if (!in_array($form['key'], Loop::KEYS, true)) {
-            $errors[] = 'Choose a key from the list.';
+            $errors[] = $this->t('upload.error.key');
         }
 
         if (mb_strlen($form['description']) > Loop::MAX_DESCRIPTION_LENGTH) {
-            $errors[] = 'Description can have at most ' . Loop::MAX_DESCRIPTION_LENGTH . ' characters.';
+            $errors[] = $this->t('upload.error.description_too_long', ['max' => Loop::MAX_DESCRIPTION_LENGTH]);
         }
 
         return $errors;
@@ -241,12 +245,14 @@ final class LoopController extends AppController
     private function renderUploadForm(User $user, array $variables = []): void
     {
         $this->render('upload', $variables + [
-            'pageTitle' => 'Upload a loop | CookUP+',
+            'pageTitle' => $this->t('upload.title') . ' | CookUP+',
             'activeNav' => '',
             'genres' => Loop::GENRES,
             'keys' => Loop::KEYS,
             'minBpm' => Loop::MIN_BPM,
             'maxBpm' => Loop::MAX_BPM,
+            'maxAudioMb' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024,
+            'maxCoverMb' => UploadService::MAX_IMAGE_BYTES / 1024 / 1024,
             // licznik "4/5" tylko dla Startera - Pro i Admin nie mają limitu
             'usedLoops' => $user->isStarter() ? $this->loopRepository->countByUser($user->getId()) : null,
             'loopLimit' => User::STARTER_LOOP_LIMIT,
@@ -256,21 +262,21 @@ final class LoopController extends AppController
         ]);
     }
 
-    // teksty dla public/js/loops.js - podaje je PHP, więc tłumaczenia zostaną po stronie serwera
+    // teksty dla public/js/loops.js - w języku strony z lang/*.php; {count} podstawia dopiero JavaScript
     private function scriptMessages(): array
     {
         return [
-            'loading' => 'Loading loops…',
-            'empty' => 'No loops match these filters.',
-            'count' => 'Loops found: {count}',
-            'added' => 'Added to favorites.',
-            'removed' => 'Removed from favorites.',
+            'loading' => $this->t('loops.loading'),
+            'empty' => $this->t('loops.empty'),
+            'count' => $this->t('loops.count'),
+            'added' => $this->t('favorites.added'),
+            'removed' => $this->t('favorites.removed'),
             // plakietka collabu po decyzji autora pętli
-            'accepted' => 'Accepted',
-            'rejected' => 'Rejected',
-            'reviewed' => 'Decision saved.',
-            'networkError' => 'Could not reach the server. Check your connection and try again.',
-            'genericError' => 'Something went wrong. Please try again.',
+            'accepted' => $this->t('collab.status.accepted'),
+            'rejected' => $this->t('collab.status.rejected'),
+            'reviewed' => $this->t('collab.notice.reviewed'),
+            'networkError' => $this->t('error.network'),
+            'genericError' => $this->t('error.generic'),
         ];
     }
 }

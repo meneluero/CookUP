@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Loop;
+use App\Exception\ValidationException;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopFilter;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
-use InvalidArgumentException;
 
 // API pętli dla public/js/loops.js: lista z filtrami (GET) i ulubione (POST / DELETE).
 final class LoopApiController extends ApiController
@@ -26,8 +26,8 @@ final class LoopApiController extends ApiController
     {
         try {
             $filter = LoopFilter::fromQuery($_GET);
-        } catch (InvalidArgumentException $exception) {
-            $this->json(['error' => $exception->getMessage()], 400);
+        } catch (ValidationException $exception) {
+            $this->jsonError(400, $exception->getMessage(), $exception->params);
         }
 
         // "tylko ulubione" wymaga logowania (gość dostaje 401), a serduszka zalogowanego widać zawsze
@@ -55,7 +55,7 @@ final class LoopApiController extends ApiController
         $this->requireCsrfToken();
 
         if ($this->loopRepository->find($id) === null) {
-            $this->json(['error' => 'This loop does not exist.'], 404);
+            $this->jsonError(404, 'error.loop_not_found');
         }
 
         $isNew = $this->favoriteRepository->add($user->getId(), $id);
@@ -70,7 +70,7 @@ final class LoopApiController extends ApiController
         $this->requireCsrfToken();
 
         if (!$this->favoriteRepository->remove($user->getId(), $id)) {
-            $this->json(['error' => 'This loop is not in your favorites.'], 404);
+            $this->jsonError(404, 'favorites.not_in_favorites');
         }
 
         $this->noContent();

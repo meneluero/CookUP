@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -11,32 +11,32 @@
           data-messages="<?= htmlspecialchars(json_encode($messages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?>"
           data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
         <div class="page-intro">
-            <h1>Browse loops</h1>
-            <p>Find a loop by genre, tempo and key.</p>
+            <h1><?= $t('loops.title') ?></h1>
+            <p><?= $t('loops.lead') ?></p>
         </div>
 
         <section aria-labelledby="filters-heading" class="panel">
-            <h2 id="filters-heading">Filters</h2>
+            <h2 id="filters-heading"><?= $t('loops.filters') ?></h2>
             <!-- loops.js po każdej zmianie pobiera listę z /api/loops i zapisuje filtry w adresie strony -->
             <form action="/loops" method="get" class="filters-form" data-loop-filters>
                 <div class="field">
-                    <label for="loop-search">Search by title or producer</label>
+                    <label for="loop-search"><?= $t('loops.search_label') ?></label>
                     <input type="search" id="loop-search" name="q" maxlength="100">
                 </div>
 
                 <fieldset class="bpm-range">
                     <legend>BPM</legend>
-                    <label for="bpm-min" class="visually-hidden">Minimum BPM</label>
-                    <input type="number" id="bpm-min" name="bpm_min" min="<?= $minBpm ?>" max="<?= $maxBpm ?>" inputmode="numeric" placeholder="Min">
+                    <label for="bpm-min" class="visually-hidden"><?= $t('loops.bpm_min') ?></label>
+                    <input type="number" id="bpm-min" name="bpm_min" min="<?= $minBpm ?>" max="<?= $maxBpm ?>" inputmode="numeric" placeholder="<?= $t('loops.min') ?>">
                     <span aria-hidden="true">–</span>
-                    <label for="bpm-max" class="visually-hidden">Maximum BPM</label>
-                    <input type="number" id="bpm-max" name="bpm_max" min="<?= $minBpm ?>" max="<?= $maxBpm ?>" inputmode="numeric" placeholder="Max">
+                    <label for="bpm-max" class="visually-hidden"><?= $t('loops.bpm_max') ?></label>
+                    <input type="number" id="bpm-max" name="bpm_max" min="<?= $minBpm ?>" max="<?= $maxBpm ?>" inputmode="numeric" placeholder="<?= $t('loops.max') ?>">
                 </fieldset>
 
                 <div class="field">
-                    <label for="key">Key</label>
+                    <label for="key"><?= $t('loop.key') ?></label>
                     <select id="key" name="key">
-                        <option value="">All keys</option>
+                        <option value=""><?= $t('loops.all_keys') ?></option>
                         <?php foreach ($keys as $musicalKey): ?>
                             <option value="<?= htmlspecialchars($musicalKey) ?>"><?= htmlspecialchars($musicalKey) ?></option>
                         <?php endforeach; ?>
@@ -44,20 +44,20 @@
                 </div>
 
                 <div class="field">
-                    <label for="sort">Sort</label>
+                    <label for="sort"><?= $t('loops.sort') ?></label>
                     <select id="sort" name="sort">
-                        <option value="latest">Latest</option>
-                        <option value="bpm_asc">BPM: low to high</option>
-                        <option value="bpm_desc">BPM: high to low</option>
-                        <option value="title">Title A–Z</option>
+                        <option value="latest"><?= $t('loops.sort.latest') ?></option>
+                        <option value="bpm_asc"><?= $t('loops.sort.bpm_asc') ?></option>
+                        <option value="bpm_desc"><?= $t('loops.sort.bpm_desc') ?></option>
+                        <option value="title"><?= $t('loops.sort.title') ?></option>
                     </select>
                 </div>
 
                 <fieldset class="genres">
-                    <legend>Genre</legend>
+                    <legend><?= $t('loop.genre') ?></legend>
                     <label class="chip">
                         <input type="radio" name="genre" value="" checked>
-                        All
+                        <?= $t('loops.all_genres') ?>
                     </label>
                     <?php foreach ($genres as $genre): ?>
                         <label class="chip">
@@ -71,19 +71,19 @@
                     <?php if ($isSignedIn): ?>
                         <label class="checkbox">
                             <input type="checkbox" name="favorites" value="1">
-                            Favorites only
+                            <?= $t('loops.favorites_only') ?>
                         </label>
                     <?php endif; ?>
-                    <button type="submit" class="button button--primary">Apply filters</button>
-                    <button type="reset" class="button">Clear filters</button>
+                    <button type="submit" class="button button--primary"><?= $t('loops.apply') ?></button>
+                    <button type="reset" class="button"><?= $t('loops.clear') ?></button>
                 </div>
             </form>
         </section>
 
         <section aria-labelledby="results-heading">
-            <h2 id="results-heading">Results</h2>
-            <p role="status" class="status" data-status>Loading loops…</p>
-            <noscript><p class="status">Turn on JavaScript to see the loops.</p></noscript>
+            <h2 id="results-heading"><?= $t('loops.results') ?></h2>
+            <p role="status" class="status" data-status><?= $t('loops.loading') ?></p>
+            <noscript><p class="status"><?= $t('loops.noscript') ?></p></noscript>
             <ul class="loop-list" data-loop-list></ul>
         </section>
 
@@ -93,9 +93,9 @@
         </template>
 
         <aside aria-labelledby="pro-heading" class="panel promo">
-            <h2 id="pro-heading">Go Pro</h2>
-            <p>Upload as many loops as you like and download WAV files. No payment needed during the beta.</p>
-            <a href="/pricing" class="button button--primary">See plans</a>
+            <h2 id="pro-heading"><?= $t('loops.pro.title') ?></h2>
+            <p><?= $t('loops.pro.text') ?></p>
+            <a href="/pricing" class="button button--primary"><?= $t('loops.pro.cta') ?></a>
         </aside>
     </main>
 

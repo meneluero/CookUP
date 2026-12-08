@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -8,50 +8,47 @@
 
     <main class="page">
         <section aria-labelledby="hero-heading" class="hero">
-            <p class="eyebrow">Loops &amp; collabs for beatmakers</p>
-            <h1 id="hero-heading">Share a loop. Cook up a track together.</h1>
-            <p class="hero-lead">
-                Upload your loop, let other producers add their part and pick the versions you like.
-                Listen to everything right here while you browse.
-            </p>
+            <p class="eyebrow"><?= $t('home.eyebrow') ?></p>
+            <h1 id="hero-heading"><?= $t('home.heading') ?></h1>
+            <p class="hero-lead"><?= $t('home.lead') ?></p>
             <div class="hero-actions">
-                <a href="/loops" class="button button--primary">Browse loops</a>
+                <a href="/loops" class="button button--primary"><?= $t('home.browse') ?></a>
                 <?php if ($isSignedIn): ?>
-                    <a href="/loops/new" class="button">Upload a loop</a>
+                    <a href="/loops/new" class="button"><?= $t('loop.upload_cta') ?></a>
                 <?php else: ?>
-                    <a href="/register" class="button">Create free account</a>
+                    <a href="/register" class="button"><?= $t('pricing.cta.create_account') ?></a>
                 <?php endif; ?>
             </div>
         </section>
 
         <section aria-labelledby="latest-heading">
-            <h2 id="latest-heading">Latest loops</h2>
+            <h2 id="latest-heading"><?= $t('home.latest') ?></h2>
             <?php if ($loops === []): ?>
-                <p class="row-note">No loops yet - be the first to upload one.</p>
+                <p class="row-note"><?= $t('home.empty') ?></p>
             <?php else: ?>
                 <ul class="loop-list">
                     <?php foreach ($loops as $cardLoop): ?>
                         <?php $withFavorite = false; require __DIR__ . '/partials/loop-card.html.php'; ?>
                     <?php endforeach; ?>
                 </ul>
-                <p><a href="/loops">See all loops and filter by genre, BPM or key</a></p>
+                <p><a href="/loops"><?= $t('home.see_all') ?></a></p>
             <?php endif; ?>
         </section>
 
         <section aria-labelledby="how-heading">
-            <h2 id="how-heading">How it works</h2>
+            <h2 id="how-heading"><?= $t('home.how') ?></h2>
             <ol class="steps">
                 <li class="panel">
-                    <h3>Upload a loop</h3>
-                    <p>Add an MP3 or WAV with a cover, genre, BPM and key. Starter accounts can share up to 5 loops.</p>
+                    <h3><?= $t('home.step1.title') ?></h3>
+                    <p><?= $t('home.step1.text', ['limit' => $loopLimit]) ?></p>
                 </li>
                 <li class="panel">
-                    <h3>Get collabs</h3>
-                    <p>Other producers download your loop, add drums, bass or vocals and send their version back.</p>
+                    <h3><?= $t('home.step2.title') ?></h3>
+                    <p><?= $t('home.step2.text') ?></p>
                 </li>
                 <li class="panel">
-                    <h3>Pick the best</h3>
-                    <p>Listen to every collab and accept the ones you like - they appear under your loop for everyone.</p>
+                    <h3><?= $t('home.step3.title') ?></h3>
+                    <p><?= $t('home.step3.text') ?></p>
                 </li>
             </ol>
         </section>

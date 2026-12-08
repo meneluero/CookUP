@@ -21,12 +21,6 @@ final class SecurityController extends AppController
     private const MAX_FAILED_LOGINS = 5;
     private const LOCKOUT_MINUTES = 15;
 
-    // jeden ogólny komunikat - nie zdradzamy, czy konto z tym e-mailem istnieje
-    private const INVALID_CREDENTIALS_ERROR = 'Invalid email or password.';
-
-    // ten sam tekst pokazuje przeglądarka (public/js/forms.js) i serwer
-    private const PASSWORD_MISMATCH_ERROR = 'Passwords do not match.';
-
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly FailedLoginRepository $failedLoginRepository,
@@ -46,9 +40,7 @@ final class SecurityController extends AppController
             $mailFailed = ($_GET['mail'] ?? '') === 'failed';
             $this->renderForm('login', [
                 'notice' => isset($_GET['registered'])
-                    ? ($mailFailed
-                        ? "Thanks for registering! We couldn't send the email right now, but you can sign in."
-                        : "Thanks for registering! We've sent you an email - check your inbox.")
+                    ? $this->t($mailFailed ? 'auth.notice.registered_mail_failed' : 'auth.notice.registered')
                     : null,
             ]);
             return;
@@ -59,13 +51,13 @@ final class SecurityController extends AppController
 
         if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
             http_response_code(403);
-            $this->renderForm('login', ['errors' => [self::EXPIRED_FORM_ERROR], 'form' => ['email' => $email]]);
+            $this->renderForm('login', ['errors' => [$this->t('error.form_expired')], 'form' => ['email' => $email]]);
             return;
         }
 
         // za długich danych nie ma żadne konto - odrzucamy je bez zapytań do bazy
         if (mb_strlen($email) > self::MAX_EMAIL_LENGTH || strlen($password) > self::MAX_PASSWORD_BYTES) {
-            $this->renderForm('login', ['errors' => [self::INVALID_CREDENTIALS_ERROR]]);
+            $this->renderForm('login', ['errors' => [$this->t('auth.error.invalid_credentials')]]);
             return;
         }
 
@@ -74,7 +66,7 @@ final class SecurityController extends AppController
         if ($this->failedLoginRepository->countRecent($email, self::LOCKOUT_MINUTES) >= self::MAX_FAILED_LOGINS) {
             http_response_code(429);
             $this->renderForm('login', [
-                'errors' => ['Too many failed sign-in attempts. Try again in ' . self::LOCKOUT_MINUTES . ' minutes.'],
+                'errors' => [$this->t('auth.error.locked', ['minutes' => self::LOCKOUT_MINUTES])],
                 'form' => ['email' => $email],
             ]);
             return;
@@ -84,7 +76,8 @@ final class SecurityController extends AppController
 
         if ($user === null || !password_verify($password, $user->getPasswordHash())) {
             $this->failedLoginRepository->record($email, (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
-            $this->renderForm('login', ['errors' => [self::INVALID_CREDENTIALS_ERROR], 'form' => ['email' => $email]]);
+            // jeden ogólny komunikat - nie zdradzamy, czy konto z tym e-mailem istnieje
+            $this->renderForm('login', ['errors' => [$this->t('auth.error.invalid_credentials')], 'form' => ['email' => $email]]);
             return;
         }
 
@@ -119,7 +112,7 @@ final class SecurityController extends AppController
 
         if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
             http_response_code(403);
-            $this->renderForm('register', ['errors' => [self::EXPIRED_FORM_ERROR], 'form' => $form]);
+            $this->renderForm('register', ['errors' => [$this->t('error.form_expired')], 'form' => $form]);
             return;
         }
 
@@ -127,24 +120,24 @@ final class SecurityController extends AppController
         $errors = [];
 
         if ($name === '') {
-            $errors[] = 'Enter your name.';
+            $errors[] = $this->t('auth.error.name_required');
         } elseif (mb_strlen($name) > self::MAX_NAME_LENGTH) {
-            $errors[] = 'Name can have at most ' . self::MAX_NAME_LENGTH . ' characters.';
+            $errors[] = $this->t('auth.error.name_too_long', ['max' => self::MAX_NAME_LENGTH]);
         }
 
         $isEmailValid = filter_var($email, FILTER_VALIDATE_EMAIL) !== false
             && mb_strlen($email) <= self::MAX_EMAIL_LENGTH;
 
         if (!$isEmailValid) {
-            $errors[] = 'Enter a valid email address.';
+            $errors[] = $this->t('auth.error.email_invalid');
         }
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
-            $errors[] = 'Password must have at least ' . self::MIN_PASSWORD_LENGTH . ' characters.';
+            $errors[] = $this->t('auth.error.password_too_short', ['min' => self::MIN_PASSWORD_LENGTH]);
         } elseif (strlen($password) > self::MAX_PASSWORD_BYTES) {
-            $errors[] = 'Password can have at most ' . self::MAX_PASSWORD_BYTES . ' characters.';
+            $errors[] = $this->t('auth.error.password_too_long', ['max' => self::MAX_PASSWORD_BYTES]);
         }
         if ($password !== $confirmation) {
-            $errors[] = self::PASSWORD_MISMATCH_ERROR;
+            $errors[] = $this->t('auth.error.password_mismatch');
         }
 
         if ($errors === []) {
@@ -185,12 +178,14 @@ final class SecurityController extends AppController
     private function renderForm(string $mode, array $variables = []): void
     {
         $this->render('login', $variables + [
-            'pageTitle' => ($mode === 'register' ? 'Register' : 'Sign in') . ' | CookUP+',
+            'pageTitle' => $this->t($mode === 'register' ? 'auth.register' : 'auth.sign_in') . ' | CookUP+',
             'mode' => $mode,
             'errors' => [],
             'notice' => null,
             'form' => [],
-            'passwordMismatchError' => self::PASSWORD_MISMATCH_ERROR,
+            'minPasswordLength' => self::MIN_PASSWORD_LENGTH,
+            // ten sam tekst pokazuje przeglądarka (public/js/forms.js) i serwer
+            'passwordMismatchError' => $this->t('auth.error.password_mismatch'),
         ]);
     }
 }

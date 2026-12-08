@@ -15,11 +15,11 @@ use App\Service\UploadService;
 // adresu przez kogoś innego niż admin kończy się 403 (gość trafia na logowanie).
 final class AdminController extends AppController
 {
-    // komunikat po akcji - w adresie jest tylko krótki klucz, tekst wybieramy tutaj
+    // komunikat po akcji - w adresie jest tylko krótki klucz, tekst wybieramy tutaj (klucz w lang/*.php)
     private const NOTICES = [
-        'role' => 'Role updated.',
-        'user-deleted' => 'User deleted.',
-        'loop-deleted' => 'Loop deleted.',
+        'role' => 'admin.notice.role',
+        'user-deleted' => 'admin.notice.user_deleted',
+        'loop-deleted' => 'admin.notice.loop_deleted',
     ];
 
     public function __construct(
@@ -36,13 +36,13 @@ final class AdminController extends AppController
         $done = $_GET['done'] ?? '';
 
         $this->render('admin', [
-            'pageTitle' => 'Admin panel | CookUP+',
+            'pageTitle' => $this->t('admin.title') . ' | CookUP+',
             'activeNav' => '',
             'adminId' => $admin->getId(),
             'users' => $this->userRepository->findAll(),
             'loops' => $this->loopRepository->findAll(),
             'roles' => User::ROLES,
-            'notice' => is_string($done) ? (self::NOTICES[$done] ?? null) : null,
+            'notice' => is_string($done) && isset(self::NOTICES[$done]) ? $this->t(self::NOTICES[$done]) : null,
         ]);
     }
 
@@ -52,7 +52,7 @@ final class AdminController extends AppController
         $role = (string) ($_POST['role'] ?? '');
 
         if (!in_array($role, User::ROLES, true)) {
-            $this->renderError(400, 'Bad request', 'Unknown role.');
+            $this->renderError(400, $this->t('admin.error.unknown_role'));
             return;
         }
 
@@ -122,7 +122,7 @@ final class AdminController extends AppController
 
         // admin nie zmienia roli ani nie usuwa samego siebie, żeby nie zablokować sobie panelu
         if ($user->getId() === $admin->getId()) {
-            $this->forbidden('You cannot change or delete your own account here.');
+            $this->forbidden($this->t('admin.error.own_account'));
         }
 
         return $user;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Repository\LoopRepository;
 
 final class DefaultController extends AppController
@@ -17,10 +18,11 @@ final class DefaultController extends AppController
     public function index(): void
     {
         $this->render('home', [
-            'pageTitle' => 'CookUP+ | Share loops, cook up collabs',
+            'pageTitle' => 'CookUP+ | ' . $this->t('home.tagline'),
             'activeNav' => 'home',
             'loops' => $this->loopRepository->findLatest(self::LATEST_LOOPS),
             'isSignedIn' => $this->currentUserId() !== null,
+            'loopLimit' => User::STARTER_LOOP_LIMIT,
         ]);
     }
 
@@ -31,6 +33,6 @@ final class DefaultController extends AppController
 
     public function serverError(): void
     {
-        $this->renderError(500, 'Server error', 'Something went wrong on our side. Please try again later.');
+        $this->renderError(500, $this->t('error.server'));
     }
 }

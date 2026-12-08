@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -8,8 +8,8 @@
 
     <main class="page">
         <div class="page-intro">
-            <h1>Admin panel</h1>
-            <p>Change roles, remove accounts and take down loops.</p>
+            <h1><?= $t('admin.title') ?></h1>
+            <p><?= $t('admin.lead') ?></p>
         </div>
 
         <?php if ($notice !== null): ?>
@@ -17,7 +17,7 @@
         <?php endif; ?>
 
         <section aria-labelledby="admin-users-heading">
-            <h2 id="admin-users-heading">Users (<?= count($users) ?>)</h2>
+            <h2 id="admin-users-heading"><?= $t('admin.users', ['count' => count($users)]) ?></h2>
             <ul class="row-list">
                 <?php foreach ($users as $account): ?>
                     <?php $name = htmlspecialchars($account->getName()); ?>
@@ -26,28 +26,28 @@
                             <h3><?= $name ?></h3>
                             <p class="row-meta">
                                 <?= htmlspecialchars($account->getEmail()) ?> •
-                                joined <time datetime="<?= $account->getCreatedAt()->format('Y-m-d') ?>"><?= $account->getCreatedAt()->format('j M Y') ?></time>
+                                <?= $t('admin.joined') ?> <time datetime="<?= $account->getCreatedAt()->format('Y-m-d') ?>"><?= $account->getCreatedAt()->format($dateFormat) ?></time>
                             </p>
                         </div>
 
                         <?php if ($account->getId() === $adminId): ?>
-                            <p class="row-note">Your account (<?= htmlspecialchars($account->getRole()) ?>)</p>
+                            <p class="row-note"><?= $t('admin.your_account') ?> (<?= $t('role.' . $account->getRole()) ?>)</p>
                         <?php else: ?>
                             <div class="row-actions">
                                 <form action="/admin/users/<?= $account->getId() ?>/role" method="post" class="inline-form">
                                     <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
-                                    <label for="role-<?= $account->getId() ?>" class="visually-hidden">Role of <?= $name ?></label>
+                                    <label for="role-<?= $account->getId() ?>" class="visually-hidden"><?= $t('admin.role_of', ['name' => $account->getName()]) ?></label>
                                     <select id="role-<?= $account->getId() ?>" name="role">
                                         <?php foreach ($roles as $role): ?>
-                                            <option value="<?= $role ?>"<?= $role === $account->getRole() ? ' selected' : '' ?>><?= ucfirst($role) ?></option>
+                                            <option value="<?= $role ?>"<?= $role === $account->getRole() ? ' selected' : '' ?>><?= $t('role.' . $role) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <button type="submit" class="button">Save<span class="visually-hidden"> role of <?= $name ?></span></button>
+                                    <button type="submit" class="button"><?= $t('admin.save') ?><span class="visually-hidden"> <?= $t('admin.hidden_role_of', ['name' => $account->getName()]) ?></span></button>
                                 </form>
                                 <form action="/admin/users/<?= $account->getId() ?>/delete" method="post"
-                                      data-confirm="Delete the account of <?= $name ?>? This cannot be undone.">
+                                      data-confirm="<?= $t('admin.confirm_user', ['name' => $account->getName()]) ?>">
                                     <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
-                                    <button type="submit" class="button button--danger">Delete<span class="visually-hidden"> <?= $name ?></span></button>
+                                    <button type="submit" class="button button--danger"><?= $t('admin.delete') ?><span class="visually-hidden"> <?= $name ?></span></button>
                                 </form>
                             </div>
                         <?php endif; ?>
@@ -57,9 +57,9 @@
         </section>
 
         <section aria-labelledby="admin-loops-heading">
-            <h2 id="admin-loops-heading">Loops (<?= count($loops) ?>)</h2>
+            <h2 id="admin-loops-heading"><?= $t('admin.loops', ['count' => count($loops)]) ?></h2>
             <?php if ($loops === []): ?>
-                <p class="row-note">No loops yet.</p>
+                <p class="row-note"><?= $t('admin.no_loops') ?></p>
             <?php else: ?>
                 <ul class="row-list">
                     <?php foreach ($loops as $loop): ?>
@@ -68,15 +68,15 @@
                             <div>
                                 <h3><a href="/loops/<?= $loop->getId() ?>"><?= $title ?></a></h3>
                                 <p class="row-meta">
-                                    prod. <?= htmlspecialchars($loop->getProducer()) ?> •
+                                    <?= $t('loop.prod') ?> <?= htmlspecialchars($loop->getProducer()) ?> •
                                     <?= htmlspecialchars($loop->getGenre()) ?> •
-                                    added <time datetime="<?= $loop->getCreatedAt()?->format('Y-m-d') ?>"><?= $loop->getCreatedAt()?->format('j M Y') ?></time>
+                                    <?= $t('admin.added') ?> <time datetime="<?= $loop->getCreatedAt()?->format('Y-m-d') ?>"><?= $loop->getCreatedAt()?->format($dateFormat) ?></time>
                                 </p>
                             </div>
                             <form action="/admin/loops/<?= $loop->getId() ?>/delete" method="post"
-                                  data-confirm="Delete the loop &quot;<?= $title ?>&quot;? This cannot be undone.">
+                                  data-confirm="<?= $t('admin.confirm_loop', ['title' => $loop->getTitle()]) ?>">
                                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
-                                <button type="submit" class="button button--danger">Delete<span class="visually-hidden"> <?= $title ?></span></button>
+                                <button type="submit" class="button button--danger"><?= $t('admin.delete') ?><span class="visually-hidden"> <?= $title ?></span></button>
                             </form>
                         </li>
                     <?php endforeach; ?>

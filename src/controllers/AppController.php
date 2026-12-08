@@ -6,10 +6,23 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\Translator;
 
 abstract class AppController
 {
-    protected const EXPIRED_FORM_ERROR = 'This form has expired. Refresh the page and try again.';
+    // tłumaczenia w języku bieżącego żądania - ustawia je raz public/index.php (język z ciasteczka)
+    private static Translator $translator;
+
+    public static function useTranslator(Translator $translator): void
+    {
+        self::$translator = $translator;
+    }
+
+    // tekst z lang/pl.php albo lang/en.php, np. t('upload.title') albo t('validation.bpm', ['min' => 60, 'max' => 200])
+    protected function t(string $key, array $params = []): string
+    {
+        return self::$translator->get($key, $params);
+    }
 
     protected function render(string $template, array $variables = []): void
     {
@@ -19,11 +32,16 @@ abstract class AppController
             throw new \RuntimeException('View not found: ' . $template);
         }
 
-        // dane wspólne dla każdego widoku: token CSRF (formularz wylogowania w nagłówku)
-        // i imię zalogowanego użytkownika
+        // dane wspólne dla każdego widoku: token CSRF (formularz wylogowania w nagłówku), imię zalogowanego,
+        // język (<html lang>, przełącznik PL/EN), bieżący adres (powrót po zmianie języka)
+        // i $t('klucz') - przetłumaczony tekst, od razu zabezpieczony przez htmlspecialchars()
         $variables += [
             'csrfToken' => $this->csrfToken(),
             'currentUserName' => $_SESSION['user_name'] ?? null,
+            'lang' => self::$translator->language(),
+            'dateFormat' => self::$translator->get('date.format'),
+            'currentUrl' => (string) ($_SERVER['REQUEST_URI'] ?? '/'),
+            't' => static fn (string $key, array $params = []): string => htmlspecialchars(self::$translator->get($key, $params)),
         ];
 
         extract($variables, EXTR_SKIP);
@@ -32,24 +50,24 @@ abstract class AppController
 
     protected function renderNotFound(): void
     {
-        $this->renderError(404, 'Page not found', 'This page does not exist.');
+        $this->renderError(404, $this->t('error.not_found'));
     }
 
-    // wspólna strona błędu (400, 403, 404, 500)
-    protected function renderError(int $statusCode, string $title, string $message): void
+    // wspólna strona błędu (400, 403, 404, 500); tytuł strony wynika z kodu, np. error.title.404
+    protected function renderError(int $statusCode, string $message): void
     {
         http_response_code($statusCode);
 
         $this->render('error', [
-            'pageTitle' => $title . ' | CookUP+',
+            'pageTitle' => $this->t('error.title.' . $statusCode) . ' | CookUP+',
             'statusCode' => $statusCode,
             'message' => $message,
         ]);
     }
 
-    protected function forbidden(string $message = 'You do not have permission to do this.'): never
+    protected function forbidden(?string $message = null): never
     {
-        $this->renderError(403, 'Forbidden', $message);
+        $this->renderError(403, $message ?? $this->t('error.forbidden'));
         exit;
     }
 
@@ -142,7 +160,7 @@ abstract class AppController
     protected function requireCsrfToken(): void
     {
         if (!$this->isCsrfTokenValid($this->submittedCsrfToken())) {
-            $this->forbidden(self::EXPIRED_FORM_ERROR);
+            $this->forbidden($this->t('error.form_expired'));
         }
     }
 

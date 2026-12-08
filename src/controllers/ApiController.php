@@ -22,6 +22,12 @@ abstract class ApiController extends AppController
         exit;
     }
 
+    // błąd API: {"error": "przetłumaczony komunikat"} z kodem HTTP
+    protected function jsonError(int $status, string $key, array $params = []): never
+    {
+        $this->json(['error' => $this->t($key, $params)], $status);
+    }
+
     // 204 No Content - sukces bez treści odpowiedzi (np. po usunięciu)
     protected function noContent(): never
     {
@@ -39,7 +45,7 @@ abstract class ApiController extends AppController
         }
 
         if (!is_array($data)) {
-            $this->json(['error' => 'The request body must be a JSON object.'], 400);
+            $this->jsonError(400, 'error.invalid_json');
         }
 
         return $data;
@@ -48,13 +54,13 @@ abstract class ApiController extends AppController
     // 401 - nie wiemy, kim jest użytkownik (brak logowania)
     protected function unauthorized(): never
     {
-        $this->json(['error' => 'You need to sign in to do this.'], 401);
+        $this->jsonError(401, 'error.sign_in_required');
     }
 
     // 403 - wiemy, kim jest, ale nie ma prawa (zła rola albo zły token CSRF)
-    protected function forbidden(string $message = 'You do not have permission to do this.'): never
+    protected function forbidden(?string $message = null): never
     {
-        $this->json(['error' => $message], 403);
+        $this->json(['error' => $message ?? $this->t('error.forbidden')], 403);
     }
 
     // fetch() wysyła token w nagłówku X-CSRF-Token; token jest tylko w HTML naszej strony, więc obca strona go nie zna

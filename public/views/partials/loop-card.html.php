@@ -13,7 +13,7 @@ $cardHref = $cardLoop !== null ? '/loops/' . $cardLoop->getId() : '';
         <img class="loop-card-cover" src="<?= $cardLoop !== null ? htmlspecialchars($cardLoop->getCoverPath()) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" alt="" width="56" height="56" loading="lazy" data-field="cover">
         <header>
             <h3><a href="<?= $cardHref ?>" data-field="link"><?= $cardTitle ?></a></h3>
-            <p>prod. <span data-field="producer"><?= htmlspecialchars((string) $cardLoop?->getProducer()) ?></span></p>
+            <p><?= $t('loop.prod') ?> <span data-field="producer"><?= htmlspecialchars((string) $cardLoop?->getProducer()) ?></span></p>
         </header>
         <ul class="tags">
             <li><span data-field="bpm"><?= $cardLoop?->getBpm() ?></span> BPM</li>
@@ -25,7 +25,7 @@ $cardHref = $cardLoop !== null ? '/loops/' . $cardLoop->getId() : '';
             <?php if ($withFavorite): ?>
                 <?php $favoriteLoop = $cardLoop; require __DIR__ . '/favorite-button.html.php'; ?>
             <?php endif; ?>
-            <a class="button" href="<?= $cardHref ?>" data-field="details">Details<span class="visually-hidden" data-field="hidden-title"><?= $cardLoop !== null ? ' ' . $cardTitle : '' ?></span></a>
+            <a class="button" href="<?= $cardHref ?>" data-field="details"><?= $t('loop.details') ?><span class="visually-hidden" data-field="hidden-title"><?= $cardLoop !== null ? ' ' . $cardTitle : '' ?></span></a>
         </div>
     </article>
 </li>

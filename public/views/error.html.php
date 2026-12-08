@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= $lang ?>">
 <head>
     <?php require __DIR__ . '/partials/head.html.php'; ?>
 </head>
@@ -11,7 +11,7 @@
             <h1><?= $statusCode ?></h1>
             <p><?= htmlspecialchars($message) ?></p>
         </div>
-        <p><a href="/" class="button button--primary">Back to home</a></p>
+        <p><a href="/" class="button button--primary"><?= $t('error.back_home') ?></a></p>
     </main>
 </body>
 </html>

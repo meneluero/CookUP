@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Controller\AdminController;
+use App\Controller\AppController;
 use App\Controller\CollabApiController;
 use App\Controller\CollabController;
 use App\Controller\DefaultController;
+use App\Controller\LanguageController;
 use App\Controller\LoopApiController;
 use App\Controller\LoopController;
 use App\Controller\PricingController;
@@ -19,6 +21,7 @@ use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\MailService;
+use App\Service\Translator;
 use App\Service\UploadService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -44,6 +47,11 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Punkt składania aplikacji: tutaj tworzymy zależności i przekazujemy je kontrolerom,
 // więc kontroler dostaje gotowe repozytorium i sam nie tworzy połączenia z bazą.
+
+// język interfejsu z ciasteczka (przełącznik PL / EN w nagłówku), domyślnie polski
+$translator = new Translator(Translator::languageFrom($_COOKIE[LanguageController::COOKIE] ?? null));
+AppController::useTranslator($translator);
+
 $database = new Database();
 $loopRepository = new LoopRepository($database);
 $userRepository = new UserRepository($database);
@@ -59,7 +67,7 @@ $routing = new Routing([
     CollabApiController::class => static fn (): CollabApiController => new CollabApiController($collabRepository, $userRepository),
     LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
     ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository, $collabRepository),
-    SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database), new MailService()),
+    SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database), new MailService($translator)),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
     AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository, $uploadService, $collabRepository),
 ]);
@@ -68,6 +76,7 @@ $routing = new Routing([
 $routing->get('/', DefaultController::class, 'index');
 $routing->get('/pricing', PricingController::class, 'index');
 $routing->post('/pricing/upgrade', PricingController::class, 'upgrade');
+$routing->post('/language', LanguageController::class, 'switch');
 $routing->get('/loops', LoopController::class, 'index');
 $routing->get('/loops/new', LoopController::class, 'upload');
 $routing->post('/loops/new', LoopController::class, 'upload');

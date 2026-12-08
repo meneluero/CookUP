@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Loop;
-use InvalidArgumentException;
+use App\Exception\ValidationException;
 
 /*
  Filtry listy pętli z adresu, np. /api/loops?genre=Trap&bpm_min=120&sort=bpm_asc.
  Parametry sprawdzamy raz, tutaj - repozytorium dostaje już poprawne wartości.
- Zły parametr = InvalidArgumentException z komunikatem dla użytkownika (API odpowiada 400).
+ Zły parametr = ValidationException z kluczem tekstu z lang/*.php (API odpowiada 400).
 */
 final readonly class LoopFilter
 {
@@ -39,19 +39,19 @@ final readonly class LoopFilter
         $bpmMax = self::bpm($query, 'bpm_max');
 
         if ($bpmMin !== null && $bpmMax !== null && $bpmMin > $bpmMax) {
-            throw new InvalidArgumentException('Minimum BPM cannot be higher than maximum BPM.');
+            throw new ValidationException('filter.error.bpm_order');
         }
 
         $search = self::text($query, 'q');
 
         if ($search !== null && mb_strlen($search) > self::MAX_SEARCH_LENGTH) {
-            throw new InvalidArgumentException('Search text can have at most ' . self::MAX_SEARCH_LENGTH . ' characters.');
+            throw new ValidationException('filter.error.search_too_long', ['max' => self::MAX_SEARCH_LENGTH]);
         }
 
         $sort = self::text($query, 'sort') ?? 'latest';
 
         if (!in_array($sort, self::SORTS, true)) {
-            throw new InvalidArgumentException('Unknown sort order.');
+            throw new ValidationException('filter.error.sort');
         }
 
         return new self(
@@ -71,7 +71,7 @@ final readonly class LoopFilter
         $value = $query[$name] ?? '';
 
         if (!is_string($value)) {
-            throw new InvalidArgumentException('Invalid value of "' . $name . '".');
+            throw new ValidationException('filter.error.invalid', ['name' => $name]);
         }
 
         $value = trim($value);
@@ -88,9 +88,7 @@ final readonly class LoopFilter
         }
 
         if (!ctype_digit($value) || (int) $value < Loop::MIN_BPM || (int) $value > Loop::MAX_BPM) {
-            throw new InvalidArgumentException(
-                'BPM must be a whole number between ' . Loop::MIN_BPM . ' and ' . Loop::MAX_BPM . '.'
-            );
+            throw new ValidationException('validation.bpm', ['min' => Loop::MIN_BPM, 'max' => Loop::MAX_BPM]);
         }
 
         return (int) $value;

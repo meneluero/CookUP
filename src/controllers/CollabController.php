@@ -6,11 +6,11 @@ namespace App\Controller;
 
 use App\Entity\Collab;
 use App\Entity\Loop;
+use App\Exception\ValidationException;
 use App\Repository\CollabRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Service\UploadService;
-use InvalidArgumentException;
 use Throwable;
 
 // Wysyłanie collabu: inny producent dorabia swoją część do pętli i odsyła ją autorowi do oceny.
@@ -37,7 +37,7 @@ final class CollabController extends AppController
 
         // collab to cudza wersja pętli - do własnej pętli się go nie wysyła
         if ($loop->getUserId() === $user->getId()) {
-            $this->forbidden('You cannot send a collab to your own loop.');
+            $this->forbidden($this->t('collab.error.own_loop'));
         }
 
         $hasPending = $this->collabRepository->hasPending($id, $user->getId());
@@ -49,7 +49,7 @@ final class CollabController extends AppController
 
         if ($this->isPostTooLarge()) {
             http_response_code(413);
-            $this->renderForm($loop, $hasPending, ['errors' => ['The file is too large. Audio can have at most 15 MB.']]);
+            $this->renderForm($loop, $hasPending, ['errors' => [$this->t('upload.audio.too_large', ['mb' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024])]]);
             return;
         }
 
@@ -66,15 +66,15 @@ final class CollabController extends AppController
         $errors = [];
 
         if (mb_strlen($message) > Collab::MAX_MESSAGE_LENGTH) {
-            $errors[] = 'Message can have at most ' . Collab::MAX_MESSAGE_LENGTH . ' characters.';
+            $errors[] = $this->t('collab.error.message_too_long', ['max' => Collab::MAX_MESSAGE_LENGTH]);
         }
 
         try {
             $audioPath = $this->uploadService->check(
-                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'collabs', 'audio file',
+                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'collabs', 'audio',
             );
-        } catch (InvalidArgumentException $exception) {
-            $errors[] = $exception->getMessage();
+        } catch (ValidationException $exception) {
+            $errors[] = $this->t($exception->getMessage(), $exception->params);
         }
 
         if ($errors !== []) {
@@ -96,7 +96,7 @@ final class CollabController extends AppController
             error_log('Collab upload failed: ' . $exception->getMessage());
 
             http_response_code(500);
-            $this->renderForm($loop, $hasPending, ['errors' => ['Could not send the collab. Please try again.'], 'message' => $message]);
+            $this->renderForm($loop, $hasPending, ['errors' => [$this->t('collab.error.save_failed')], 'message' => $message]);
             return;
         }
 
@@ -106,10 +106,11 @@ final class CollabController extends AppController
     private function renderForm(Loop $loop, bool $hasPending, array $variables = []): void
     {
         $this->render('collab', $variables + [
-            'pageTitle' => 'Send a collab | CookUP+',
+            'pageTitle' => $this->t('collab.send.title') . ' | CookUP+',
             'activeNav' => 'loops',
             'loop' => $loop,
             'hasPending' => $hasPending,
+            'maxAudioMb' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024,
             'errors' => [],
             'message' => '',
         ]);

@@ -32,6 +32,7 @@ final class ProfileController extends AppController
             // ekran "Collab - przychodzące i wysłane" z README
             'incomingCollabs' => $this->collabRepository->findIncoming($user->getId()),
             'sentCollabs' => $this->collabRepository->findSent($user->getId()),
+            'deletedAuthor' => $this->t('collab.deleted_author'),
         ]);
     }
 }

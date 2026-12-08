@@ -14,25 +14,23 @@ require_once dirname(__DIR__, 2) . '/config.php';
  Wysyłka poczty przez SMTP (PHPMailer). Kontroler woła tylko metody typu sendWelcomeEmail(),
  a połączenie, nagłówki i kodowanie polskich znaków zostają tutaj.
  Błąd wysyłki = RuntimeException z opisem do logu (kontroler nie musi znać biblioteki).
+ Treść maili jest w lang/*.php - mail idzie w języku, w którym użytkownik korzysta ze strony.
 */
 final class MailService
 {
+    public function __construct(private readonly Translator $translator)
+    {
+    }
+
     public function sendWelcomeEmail(string $to, string $name): void
     {
-        $this->send($to, $name, 'Witaj w CookUP+ – Twoje konto już działa', "Cześć {$name},\n\n"
-            . "Twoje konto w CookUP+ jest gotowe. Zaloguj się, przeglądaj pętle innych producentów\n"
-            . "i dodawaj ulubione - a już niedługo wrzucisz własne i zaprosisz innych do collabu.\n\n"
-            . "Do usłyszenia,\n"
-            . "Zespół CookUP+");
+        $this->send($to, $name, $this->translator->get('mail.welcome.subject'), $this->translator->get('mail.welcome.body', ['name' => $name]));
     }
 
     // ktoś podał przy rejestracji zajęty adres - piszemy do właściciela konta, a formularz niczego nie zdradza
     public function sendAccountExistsEmail(string $to): void
     {
-        $this->send($to, '', 'Próba rejestracji w CookUP+', "Cześć,\n\n"
-            . "ktoś próbował założyć konto w CookUP+ na ten adres e-mail. Masz już u nas konto,\n"
-            . "więc wystarczy się zalogować. Jeśli to nie Ty, możesz zignorować tę wiadomość.\n\n"
-            . "Zespół CookUP+");
+        $this->send($to, '', $this->translator->get('mail.exists.subject'), $this->translator->get('mail.exists.body'));
     }
 
     private function send(string $to, string $name, string $subject, string $body): void
