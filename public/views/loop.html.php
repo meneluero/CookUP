@@ -23,7 +23,7 @@
 
             <div class="loop-detail-info">
                 <h1><?= htmlspecialchars($loop->getTitle()) ?></h1>
-                <p class="row-meta"><?= $t('loop.prod') ?> <?= htmlspecialchars($loop->getProducer()) ?></p>
+                <p class="row-meta"><?= $t('loop.prod') ?> <a href="/users/<?= $loop->getUserId() ?>"><?= htmlspecialchars($loop->getProducer()) ?></a></p>
                 <ul class="tags">
                     <li><?= $loop->getBpm() ?> BPM</li>
                     <li><?= htmlspecialchars($loop->getMusicalKey()) ?></li>
@@ -88,7 +88,11 @@
                             <div>
                                 <!-- tabindex="-1": po decyzji przyciski znikają, a fokus przechodzi na nagłówek (loops.js) -->
                                 <h3 tabindex="-1">
-                                    <?= $author ?>
+                                    <?php if ($collab->getUserId() === null): ?>
+                                        <?= $author ?>
+                                    <?php else: ?>
+                                        <a href="/users/<?= $collab->getUserId() ?>"><?= $author ?></a>
+                                    <?php endif; ?>
                                     <span class="badge badge--<?= $collab->getStatus() ?>" data-collab-badge><?= $t('collab.status.' . $collab->getStatus()) ?></span>
                                 </h3>
                                 <?php if ($collab->getMessage() !== null): ?>

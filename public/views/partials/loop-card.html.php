@@ -13,7 +13,7 @@ $cardHref = $cardLoop !== null ? '/loops/' . $cardLoop->getId() : '';
         <img class="loop-card-cover" src="<?= $cardLoop !== null ? htmlspecialchars($cardLoop->getCoverPath()) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" alt="" width="56" height="56" loading="lazy" data-field="cover">
         <header>
             <h3><a href="<?= $cardHref ?>" data-field="link"><?= $cardTitle ?></a></h3>
-            <p><?= $t('loop.prod') ?> <span data-field="producer"><?= htmlspecialchars((string) $cardLoop?->getProducer()) ?></span></p>
+            <p><?= $t('loop.prod') ?> <a href="<?= $cardLoop !== null ? '/users/' . $cardLoop->getUserId() : '' ?>" data-field="producer"><?= htmlspecialchars((string) $cardLoop?->getProducer()) ?></a></p>
         </header>
         <ul class="tags">
             <li><span data-field="bpm"><?= $cardLoop?->getBpm() ?></span> BPM</li>

@@ -81,6 +81,7 @@
             field('link').href = `/loops/${loop.id}`;
             field('link').textContent = loop.title;
             field('producer').textContent = loop.producer;
+            field('producer').href = `/users/${loop.userId}`;
             field('bpm').textContent = loop.bpm;
             field('key').textContent = loop.key;
             field('genre').textContent = loop.genre;

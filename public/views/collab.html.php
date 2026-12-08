@@ -12,7 +12,7 @@
             <p>
                 <?= $t('collab.send.lead_before') ?>
                 <a href="/loops/<?= $loop->getId() ?>"><?= htmlspecialchars($loop->getTitle()) ?></a>
-                (<?= $t('loop.prod') ?> <?= htmlspecialchars($loop->getProducer()) ?>)
+                (<?= $t('loop.prod') ?> <a href="/users/<?= $loop->getUserId() ?>"><?= htmlspecialchars($loop->getProducer()) ?></a>)
                 <?= $t('collab.send.lead_after') ?>
             </p>
         </div>

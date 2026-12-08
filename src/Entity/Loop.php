@@ -131,6 +131,8 @@ final class Loop implements JsonSerializable
             'id' => $this->id,
             'title' => $this->title,
             'producer' => $this->getProducer(),
+            // link do publicznego profilu autora (/users/{id})
+            'userId' => $this->userId,
             'genre' => $this->genre,
             'bpm' => $this->bpm,
             'key' => $this->musicalKey,
