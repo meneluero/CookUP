@@ -716,6 +716,12 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   color: var(--color-muted);
 }
 
+/* nazwa producenta prowadzi do jego profilu - kolor jak tekst obok, podkreslenie zostaje jako znak linku */
+.loop-card header p a,
+.row-meta a {
+  color: inherit;
+}
+
 /* BPM, tonacja, gatunek itd. jako male tagi */
 .tags {
   display: flex;
