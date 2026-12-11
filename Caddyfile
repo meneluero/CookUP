@@ -1,0 +1,6 @@
+# Caddy (compose.production.yaml): HTTPS z automatycznym certyfikatem dla domeny z .env,
+# przekierowanie HTTP -> HTTPS i przekazanie ruchu do nginx w wewnętrznej sieci Dockera.
+{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy server:80
+}
