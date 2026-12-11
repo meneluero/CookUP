@@ -29,7 +29,6 @@ Pełna lista funkcji, ekranów i checklista wymagań jest w `README.md`.
 - Czysty JavaScript (Fetch API) i czysty CSS. Bez npm, bundlerów i frameworków.
 - Composer tylko dla PHPMailer i PHPUnit.
 - Docker Compose: nginx, php-fpm (z cronem), postgres, mailpit i pgAdmin do pracy lokalnej.
-  W compose jest też Ollama - zostaje, dopóki nie wiadomo, czy któreś laboratorium jej wymaga.
 - Konfiguracja w `.env`, w repo trzymamy `.env.example`.
 
 ## Struktura
@@ -38,7 +37,7 @@ Obecnie:
 - `src/Routing.php` - dopasowanie tras i uruchamianie kontrolerów (`get`, `post`, `patch`, `delete`).
 - `src/controllers/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
   Mapowanie jest ustawione w `composer.json`.
-- `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról, `Collab` ze stałymi statusów):
+- `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról i językiem konta, `Collab` ze stałymi statusów):
   prywatne pola i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
   `audioPath` / `coverPath` i listy dozwolonych `GENRES` / `KEYS`; format (mp3/wav) wynika z rozszerzenia pliku.
   `Collab` może nie mieć autora (`userId` i `getAuthorName()` = null po usunięciu konta; tekst „Usunięte konto” daje widok).
@@ -47,15 +46,18 @@ Obecnie:
   wiersze z bazy mapujemy na encje. `LoopRepository` czyta z widoku `loop_details` (pętla + nazwa autora).
   `LoopFilter` - sprawdzone filtry listy pętli z adresu; `FavoriteRepository` - tabela `favorites`;
   `CollabRepository` czyta z widoku `collab_details`, decyzja `review()` zmienia tylko collab w stanie `pending`.
+  `UserRepository` obsługuje też język konta i newsletter (`findNewsletterRecipients()`, `markNewsletterSent()` -
+  tabela `newsletter_sends`, jeden wpis na osobę i tydzień).
 - `src/Database.php` + `config.php` - połączenie PDO z PostgreSQL. Dane logowania z `.env`
   (przez `environment` usługi `php` w `docker-compose.yaml`), połączenie otwierane przy pierwszym zapytaniu.
+  W `config.php` są też `MAIL_*` i `APP_URL` (adres strony do linków w mailach z crona), z domyślnymi wartościami.
 - Zależności (repozytoria) tworzymy w `public/index.php` i przekazujemy kontrolerom przez fabryki w `Routing`.
 - Sesja startuje tylko w `public/index.php` (strict mode, ciasteczko HttpOnly + SameSite=Lax,
   `session_cache_limiter('nocache')` = `Cache-Control: no-store`, więc Wstecz po wylogowaniu nie pokaże strony).
   W sesji trzymamy tylko `user_id`, `user_name` i `csrf_token`. Roli nie trzymamy w sesji - zawsze czytamy ją z bazy.
 - `AppController` - wspólne metody: `isPost()`, `redirect()` (303), `requireLogin()`, `requireUser()`,
   `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`,
-  `isPostTooLarge()` (formularz z plikami większy niż post_max_size), `t()` (tekst z `lang/`). `render()` dodaje do każdego widoku
+  `isPostTooLarge()` (formularz z plikami większy niż post_max_size), `t()` (tekst z `lang/`), `language()` (język żądania). `render()` dodaje do każdego widoku
   `csrfToken`, `currentUserName`, `lang`, `dateFormat`, `currentUrl` i funkcję `$t('klucz', [parametry])` (wynik już po `htmlspecialchars()`).
 - `ApiController` - baza kontrolerów `/api/...`: `json()`, `jsonError()` (`{"error": tekst z lang/}`), `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
   przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
@@ -69,14 +71,15 @@ Obecnie:
   Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
   błąd poczty idzie do logu i daje `?mail=failed`, konto zostaje zapisane.
 - `src/Service/` - serwisy w namespace `App\Service`: `MailService` (PHPMailer, SMTP z `config.php`,
-  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025; treść w języku strony), `UploadService` (sprawdza plik: finfo,
+  lokalnie Mailpit `mailpit:1025`, podgląd http://localhost:8025; treść w języku strony, newsletter w języku konta), `UploadService` (sprawdza plik: finfo,
   rozszerzenie, rozmiar; zapisuje pod losową nazwą do `public/uploads/audio|covers`, kasuje pliki) i `Translator`
   (tekst dla klucza z `lang/pl.php` / `lang/en.php`, parametry `{nazwa}`; brakujący klucz wraca jako sam klucz).
 - `src/Exception/ValidationException.php` - błąd walidacji z kluczem tekstu i parametrami; rzucają go klasy bez
   dostępu do tłumaczeń (`UploadService`, `LoopFilter`), a kontroler zamienia klucz na tekst.
 - `lang/pl.php`, `lang/en.php` - wszystkie teksty interfejsu, walidacji, błędów API i maili (te same klucze w obu plikach).
-  Polski jest domyślny. `LanguageController` - `POST /language` (CSRF): ciasteczko `lang` na rok i powrót pod adres
-  z pola `back` (tylko ścieżka w serwisie, inaczej `/`). Gatunki, tonacje i nazwy planów to dane - nie tłumaczymy ich.
+  Polski jest domyślny. `LanguageController` - `POST /language` (CSRF): ciasteczko `lang` na rok (zalogowanemu też
+  `users.language`) i powrót pod adres z pola `back` (tylko ścieżka w serwisie, inaczej `/`).
+  Rejestracja zapisuje język strony w koncie. Gatunki, tonacje i nazwy planów to dane - nie tłumaczymy ich.
 - `LoopController` - lista (`/loops`), szczegóły, upload (`/loops/new`: limit Startera w PHP, zapis pętli
   i plików w transakcji) i pobieranie (`/loops/{id}/download`: Starter tylko MP3 i własne pliki).
   Na stronie pętli autor widzi wszystkie collaby, pozostali tylko zaakceptowane.
@@ -84,7 +87,8 @@ Obecnie:
   plik przez `UploadService` do `public/uploads/collabs`, zapis w transakcji).
 - `CollabApiController` - `PATCH /api/collabs/{id}` z `{"status": "accepted"|"rejected"}`: decyzja autora pętli
   (403 dla innych, 422 gdy już oceniony). Przyciski obsługuje `loops.js`.
-- `ProfileController` - `/profile` (własny: pętle i limit, ulubione, collaby przychodzące i wysłane) oraz `/users/{id}`
+- `ProfileController` - `/profile` (własny: pętle i limit, ulubione, collaby przychodzące i wysłane, zapis/wypisanie
+  z newslettera przez `POST /profile/newsletter` z `newsletter=1|0`) oraz `/users/{id}`
   (publiczny, widzi go gość: nazwa, rola, pętle, bez e-maila). Oba używają widoku `profile.html.php` (`isPublic`).
   Nazwa producenta na karcie pętli i autor collabu to linki do `/users/{id}` (API `/api/loops` podaje `userId`).
 - `PricingController` - plany i Upgrade (Starter → Pro, tylko zmiana roli).
@@ -92,11 +96,14 @@ Obecnie:
   Admin nie zmienia ani nie usuwa siebie.
 - `docker/db/init.sql` - schemat bazy, wykonywany automatycznie przy pierwszym starcie z pustym wolumenem.
   Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera), widoki `loop_details`
-  i `collab_details` oraz indeks częściowy `collabs_one_pending_idx`. `collabs.user_id` ma `ON DELETE SET NULL`, reszta FK `CASCADE`.
+  i `collab_details`, indeks częściowy `collabs_one_pending_idx` i tabelę `newsletter_sends`. `collabs.user_id` ma `ON DELETE SET NULL`, reszta FK `CASCADE`.
   Tam też trafi eksport bazy do `.sql`.
 - `scripts/seed-users.php` - konta demo (starter, pro, admin; hasło w README). Uruchamiamy przed `seed-loops.php`.
 - `scripts/seed-loops.php` - 5 przykładowych pętli (4 Startera, 1 Pro) z wygenerowanym WAV i okładką PNG
   oraz 3 collaby (zaakceptowany i oczekujący od Pro, oczekujący od Startera).
+- `scripts/send-newsletter.php` - newsletter (pętle z 7 dni, maks. 10) do zapisanych, w języku konta. Wpis w `newsletter_sends`
+  i wysyłka w jednej transakcji: błąd poczty cofa wpis, ponowne uruchomienie dosyła brakujące, bez duplikatów.
+  Uruchamia go cron (`docker/php/crontab`, poniedziałek 8:00 UTC); wynik w `docker compose logs php`.
 - `public/uploads/` - pliki użytkowników (poza Gitem); nginx nie wykona tu PHP.
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
   Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
@@ -111,10 +118,12 @@ Obecnie:
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
   przycisk ulubionych z `partials/favorite-button.html.php`, decyzja o collabach przez PATCH; teksty w `<main data-messages>`).
 - `docker/` - Dockerfile dla nginx, php i bazy. nginx: HTTP przekierowuje na HTTPS (certyfikat self-signed
-  tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`.
+  tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`,
+  `crontab` kopiowany do `/etc/crontabs/root`; CMD uruchamia `crond` w tle (zadania dziedziczą zmienne kontenera)
+  i `php-fpm` jako proces nr 1. Wynik zadań kierujemy do `/proc/1/fd/2` (stdout php-fpm to `/dev/null`).
+  Po zmianie `crontab` lub Dockerfile: `docker compose up --build -d`.
 
 Planowane (jeszcze ich nie ma):
-- plik crona i skrypt newslettera.
 - `tests/` - testy PHPUnit.
 
 ## Zasady pracy
@@ -135,6 +144,8 @@ Planowane (jeszcze ich nie ma):
 - Aplikacja: https://localhost (http://localhost:8080 przekierowuje), Mailpit: http://localhost:8025 (domyślne porty).
   Testy curl z flagą `-k` (certyfikat self-signed). Błędy PHP nie są wyświetlane - są w `docker compose logs php`.
 - Dane przykładowe (w tej kolejności): `docker compose exec -T php php scripts/seed-users.php`, potem `scripts/seed-loops.php`
+- Newsletter ręcznie (to samo, co robi cron): `docker compose exec -T php php scripts/send-newsletter.php`,
+  harmonogram: `docker compose exec php crontab -l`
 - Baza (psql): `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
 - Sprawdzenie składni: `docker compose exec -T php php -l ścieżka/do/pliku.php`
 - Testy (jak już będą): `docker compose exec -T php vendor/bin/phpunit`

@@ -29,8 +29,8 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - Wgrywanie pętli: plik audio (MP3/WAV) i okładka (JPG/PNG/WEBP). Pliki są zapisywane na serwerze, a w bazie przechowywany jest tylko URL.
 - Pobieranie pętli i dodawanie ich do ulubionych.
 - Collab: użytkownik wysyła swoją wersję pętli, a właściciel ją akceptuje albo odrzuca. Zaakceptowane collaby są widoczne pod pętlą.
-- Profil: własne pętle (z limitem Startera), ulubione i collaby (przychodzące i wysłane). Publiczny profil producenta (`/users/{id}`: nazwa, rola, pętle, bez e-maila) widzi każdy, także gość - prowadzi do niego nazwa producenta przy pętli i autora collabu.
-- Newsletter: raz w tygodniu (CRON + PHPMailer) zapisani użytkownicy dostają maila z pętlami dodanymi w ostatnich 7 dniach.
+- Profil: własne pętle (z limitem Startera), ulubione, collaby (przychodzące i wysłane) i przycisk zapisu na newsletter albo wypisania. Publiczny profil producenta (`/users/{id}`: nazwa, rola, pętle, bez e-maila) widzi każdy, także gość - prowadzi do niego nazwa producenta przy pętli i autora collabu.
+- Newsletter: co poniedziałek (CRON + PHPMailer) zapisani użytkownicy dostają maila z pętlami dodanymi w ostatnich 7 dniach, w języku swojego konta (PL albo EN).
 - Tryb ciemny i jasny, interfejs PL i EN.
 
 ## Role i uprawnienia
@@ -68,7 +68,7 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 - PHP 8.3 (obiektowo, własne MVC i router)
 - PostgreSQL
 - JavaScript (Fetch API), HTML, CSS
-- Docker Compose: nginx, php-fpm, postgres, pgAdmin, mailpit
+- Docker Compose: nginx, php-fpm (z CRON-em), postgres, pgAdmin, mailpit
 - Composer: PHPMailer, PHPUnit
 
 ## Architektura
@@ -101,8 +101,9 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 | GET, POST | `/login` | gość | logowanie |
 | GET, POST | `/register` | gość | rejestracja |
 | POST | `/logout` | zalogowany | wylogowanie |
-| POST | `/language` | wszyscy | zmiana języka (`lang=pl` albo `en`, token CSRF): ciasteczko `lang` i powrót na tę samą stronę |
-| GET | `/profile` | zalogowany | własny profil: pętle, ulubione, collaby przychodzące i wysłane |
+| POST | `/language` | wszyscy | zmiana języka (`lang=pl` albo `en`, token CSRF): ciasteczko `lang` i powrót na tę samą stronę; zalogowanemu zapisuje też język w koncie (w nim idzie newsletter) |
+| GET | `/profile` | zalogowany | własny profil: pętle, ulubione, collaby przychodzące i wysłane, newsletter |
+| POST | `/profile/newsletter` | zalogowany | zapis (`newsletter=1`) albo wypisanie (`newsletter=0`) z newslettera, powrót na `/profile` |
 | GET | `/users/{id}` | wszyscy | publiczny profil producenta: nazwa, rola, pętle (bez e-maila); nieistniejące id daje 404 |
 | GET | `/admin` | Admin | panel admina |
 | POST | `/admin/users/{id}/role` | Admin | zmiana roli (400 dla nieznanej roli) |
@@ -144,8 +145,15 @@ erDiagram
         varchar password_hash "NOT NULL, wynik password_hash()"
         varchar role "NOT NULL, DEFAULT starter, CHECK starter/pro/admin"
         boolean newsletter "NOT NULL, DEFAULT false"
+        varchar language "NOT NULL, DEFAULT pl, CHECK pl/en"
         timestamptz created_at "NOT NULL, DEFAULT now"
     }
+    NEWSLETTER_SENDS {
+        bigint user_id PK, FK "users.id, ON DELETE CASCADE"
+        date week PK "poniedziałek tygodnia wysyłki"
+        timestamptz sent_at "NOT NULL, DEFAULT now"
+    }
+    USERS ||--o{ NEWSLETTER_SENDS : "dostaje newsletter"
     FAVORITES {
         bigint user_id PK, FK "users.id, ON DELETE CASCADE"
         bigint loop_id PK, FK "loops.id, ON DELETE CASCADE, indeks"
@@ -173,7 +181,7 @@ erDiagram
 ```
 
 Akcje na referencjach:
-- `ON DELETE CASCADE` - usunięcie konta usuwa jego pętle; usunięcie pętli usuwa jej collaby i wpisy w `favorites`.
+- `ON DELETE CASCADE` - usunięcie konta usuwa jego pętle i wpisy w `newsletter_sends`; usunięcie pętli usuwa jej collaby i wpisy w `favorites`.
 - `ON DELETE SET NULL` (`collabs.user_id`) - gdy współtwórca usunie konto, jego collab zostaje przy cudzej pętli (np. zaakceptowana wersja), a jako autor pokazuje się „Usunięte konto” („Deleted account” po angielsku).
 - Indeks unikalny częściowy `collabs_one_pending_idx` (`WHERE status = 'pending'`) - jedna osoba ma najwyżej jeden oczekujący collab przy danej pętli.
 
@@ -184,7 +192,7 @@ Akcje na referencjach:
 | Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 / 5 loops used”) |
 | Wyzwalacz `loops_starter_limit` (`BEFORE INSERT ON loops`) | Starter może mieć najwyżej 5 pętli; blokuje wiersz autora (`FOR UPDATE`), więc dwa równoległe uploady nie obejdą limitu | każdy `INSERT INTO loops`, także z pominięciem aplikacji (PHP sprawdza limit wcześniej, z czytelnym komunikatem) |
 | Widok `collab_details` | collab z nazwą autora oraz tytułem i właścicielem pętli (`JOIN loops`, `LEFT JOIN users` - autor może być usunięty) | `CollabRepository`: collaby na stronie pętli, przychodzące i wysłane na profilu, sprawdzenie autora pętli przy decyzji |
-| Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`) i wysłanie collabu (`CollabController::send()`); przy błędzie baza się cofa, a zapisane pliki są kasowane |
+| Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`) i wysłanie collabu (`CollabController::send()`); przy błędzie baza się cofa, a zapisane pliki są kasowane. Newsletter: wpis w `newsletter_sends` i wysyłka maila - błąd poczty cofa wpis |
 
 Sprawdzenie wyzwalacza (konto demo Starter ma 4 pętle, więc po jednym uploadzie ma 5):
 ```bash
@@ -299,8 +307,23 @@ Znane ograniczenia:
 - Test awarii: `docker compose stop mailpit`, rejestracja nowego konta, `docker compose logs php`, na koniec `docker compose start mailpit`.
 - Konfiguracja w `config.php`: `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME` ze zmiennych środowiskowych (domyślnie Mailpit).
 
-### CRON
-<!-- TODO: zadanie CRON -->
+### Newsletter (CRON)
+- Co poniedziałek o 8:00 (czas kontenera, UTC) skrypt `scripts/send-newsletter.php` wysyła zapisanym użytkownikom mail z najnowszymi pętlami z ostatnich 7 dni (najwyżej 10, z linkami). Mail jest w języku konta (`users.language`, zapisywany przy rejestracji i przy zmianie PL/EN po zalogowaniu), a stopka mówi, jak się wypisać.
+- Zapis i wypisanie: pole przy rejestracji oraz przycisk „Zapisz się” / „Wypisz się” na profilu (`POST /profile/newsletter` z tokenem CSRF).
+- Dlaczego w tle, a nie przy żądaniu: wysyłka do wielu osób trwa, a strona nie może czekać na serwer poczty. Skrypt uruchomiony przez CRON można też bezpiecznie powtórzyć, gdy poczta nie działała.
+- Bez duplikatów: tabela `newsletter_sends` (klucz główny: użytkownik + tydzień). Wpis i wysyłka są w jednej transakcji, więc błąd SMTP cofa wpis, skrypt kończy się kodem 1, a ponowne uruchomienie w tym samym tygodniu dosyła tylko brakujące maile. Bez nowych pętli skrypt niczego nie wysyła.
+- CRON działa w kontenerze php: harmonogram jest w `docker/php/crontab`, `docker/php/Dockerfile` kopiuje go do obrazu i uruchamia `crond` w tle obok `php-fpm`. Wynik trafia do `docker compose logs php`, np. `2026-12-14 08:00:01 [newsletter] 3 new loops, 2 emails sent, 0 failed.`
+- Linki w mailu biorą adres strony z `APP_URL` (`config.php`, domyślnie `https://localhost`), bo skrypt z CRON-a nie ma żądania HTTP.
+
+Pokaz bez czekania na poniedziałek:
+1. Zaloguj się, na profilu kliknij „Zapisz się”, wgraj pętlę (newsletter bierze pętle z ostatnich 7 dni).
+2. Uruchom skrypt ręcznie - to samo polecenie, które wykonuje CRON:
+   ```bash
+   docker compose exec php php scripts/send-newsletter.php
+   ```
+3. Mail jest w Mailpit: http://localhost:8025. Drugie uruchomienie w tym samym tygodniu pokaże `0 emails sent`.
+
+Sprawdzenie CRON-a: `docker compose exec php crontab -l` (harmonogram) i `docker compose exec php ps` (proces `crond -b`). Po zmianie `docker/php/crontab` trzeba przebudować obraz: `docker compose up --build -d`.
 
 ## Dostępność (WCAG)
 <!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->
