@@ -19,6 +19,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 - [Collaby](#collaby)
 - [Tłumaczenia (PL/EN)](#tłumaczenia-plen)
 - [E-mail i CRON](#e-mail-i-cron)
+- [Deploy](#deploy)
 - [Dostępność (WCAG)](#dostępność-wcag)
 - [Testy](#testy)
 - [Checklista wymagań](#checklista-wymagań)
@@ -68,7 +69,7 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 - PHP 8.3 (obiektowo, własne MVC i router)
 - PostgreSQL
 - JavaScript (Fetch API), HTML, CSS
-- Docker Compose: nginx, php-fpm (z CRON-em), postgres, pgAdmin, mailpit
+- Docker Compose: nginx, php-fpm (z CRON-em), postgres, pgAdmin, mailpit; na produkcji dodatkowo Caddy (HTTPS)
 - Composer: PHPMailer, PHPUnit
 
 ## Architektura
@@ -268,7 +269,7 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 Pozostałe zabezpieczenia: uprawnienia sprawdzane po stronie serwera przy każdym żądaniu (rola czytana z bazy), sekrety tylko w `.env` (poza repozytorium).
 
 Znane ograniczenia:
-- Lokalny certyfikat jest self-signed, więc przeglądarka pokazuje ostrzeżenie. Na deployu certyfikat daje hosting.
+- Lokalny certyfikat jest self-signed, więc przeglądarka pokazuje ostrzeżenie. W konfiguracji produkcyjnej prawdziwy certyfikat pobiera Caddy (zob. [Deploy](#deploy)).
 - Blokada liczy próby dla e-maila, więc ktoś może celowo zablokować cudze konto na 15 minut.
 - Czas odpowiedzi nie jest wyrównany: ktoś mierzący czas mógłby odróżnić istniejące konto od nieistniejącego.
 
@@ -324,6 +325,68 @@ Pokaz bez czekania na poniedziałek:
 3. Mail jest w Mailpit: http://localhost:8025. Drugie uruchomienie w tym samym tygodniu pokaże `0 emails sent`.
 
 Sprawdzenie CRON-a: `docker compose exec php crontab -l` (harmonogram) i `docker compose exec php ps` (proces `crond -b`). Po zmianie `docker/php/crontab` trzeba przebudować obraz: `docker compose up --build -d`.
+
+## Deploy
+Konfiguracja produkcyjna jest gotowa i przetestowana na własnym komputerze. Aplikacja nie jest wystawiona na stałe w internecie: instrukcja laboratorium pozwala nie kupować serwera VPS, dlatego poniżej są kroki wdrożenia.
+
+```
+Internet → Caddy :443 (HTTPS) → nginx :80 → PHP-FPM :9000 → PostgreSQL
+```
+
+| Plik | Co robi |
+|---|---|
+| `compose.production.yaml` | kontenery produkcyjne (osobny projekt `cookup-production`); lokalny `docker-compose.yaml` zostaje bez zmian |
+| `Caddyfile` | Caddy: automatyczny certyfikat HTTPS (Let's Encrypt) dla domeny z `DOMAIN`, przekierowanie HTTP → HTTPS, kompresja |
+| `docker/nginx/production.conf` | nginx za Caddy: zwykłe HTTP w wewnętrznej sieci, prawdziwy adres IP odwiedzającego z nagłówka `X-Forwarded-For` |
+| `docker/nginx/app.conf` | reguły wspólne dla lokalnej i produkcyjnej konfiguracji nginx (PHP wykonuje tylko `index.php`) |
+| `.dockerignore` | `.env` z hasłami, `.git` i pliki użytkowników nie trafiają do obrazów |
+
+Czym produkcja różni się od wersji lokalnej:
+- Na zewnątrz wystawiony jest tylko Caddy (porty 80 i 443). Baza, nginx i Mailpit działają wyłącznie w wewnętrznej sieci `app-network`; nie ma pgAdmina.
+- Kod jest w obrazach (PHP razem z bibliotekami z `composer install --no-dev`), bez montowania katalogu projektu. Zapisywać można tylko w wolumenie `uploads` (pętle, okładki, collaby), a nginx czyta go w trybie tylko do odczytu.
+- Dane leżą w nazwanych wolumenach (`pg-data`, `uploads`, certyfikaty Caddy), więc przetrwają restart i aktualizację. `restart: unless-stopped` uruchamia kontenery po restarcie serwera.
+- CRON z newsletterem działa tak samo; linki w mailach prowadzą pod `https://` + `DOMAIN`.
+
+Test na własnym komputerze (bez serwera):
+```bash
+docker compose stop    # wersja lokalna zajmuje port 443
+docker compose -f compose.production.yaml up -d --build
+docker compose -f compose.production.yaml exec php php scripts/seed-users.php
+docker compose -f compose.production.yaml exec php php scripts/seed-loops.php
+```
+Strona działa pod https://localhost (bez domeny Caddy wystawia lokalny certyfikat, więc przeglądarka pokaże ostrzeżenie). Powrót do wersji lokalnej: `docker compose -f compose.production.yaml down`, potem `docker compose up -d`.
+
+Wdrożenie na serwer VPS (Ubuntu 24.04, publiczny IPv4, co najmniej 2 GB RAM):
+1. Utwórz VPS z kluczem SSH. W firewallu dostawcy otwórz porty TCP 22, 80 i 443.
+2. Na serwerze: użytkownik `deploy` z `sudo`, zapora UFW (najpierw `sudo ufw allow OpenSSH`, potem `80/tcp`, `443/tcp` i `sudo ufw enable`) oraz Docker Engine z oficjalnego repozytorium Dockera.
+3. Domena: rekord DNS `A` z adresem IP serwera. Bez kupowania domeny można użyć adresu `cookup.<IP serwera>.sslip.io` (np. `cookup.203.0.113.10.sslip.io`) - wskazuje na serwer bez ustawiania DNS.
+4. Pobranie projektu i konfiguracja:
+   ```bash
+   git clone https://github.com/meneluero/CookUP.git /srv/apps/cookup
+   cd /srv/apps/cookup
+   cp .env.example .env
+   nano .env              # DOMAIN=twoja.domena i własne silne POSTGRES_PASSWORD
+   git check-ignore .env  # wypisze .env, czyli plik z hasłami nie trafi do Gita
+   ```
+5. Uruchomienie i dane demo:
+   ```bash
+   docker compose -f compose.production.yaml config --quiet
+   docker compose -f compose.production.yaml up -d --build
+   docker compose -f compose.production.yaml exec php php scripts/seed-users.php
+   docker compose -f compose.production.yaml exec php php scripts/seed-loops.php
+   ```
+6. Sprawdzenie: `curl -I https://twoja.domena` z własnego komputera, na serwerze `docker compose -f compose.production.yaml ps` i `docker compose -f compose.production.yaml logs --tail=100 proxy` (tak samo `server` i `php`). Brak certyfikatu zwykle oznacza, że domena jeszcze nie wskazuje na serwer albo port 80 jest zamknięty.
+7. Aktualizacja - najpierw kopia bazy (poza katalogiem projektu), potem nowa wersja:
+   ```bash
+   docker compose -f compose.production.yaml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/backup-$(date +%F).sql
+   git pull --ff-only
+   docker compose -f compose.production.yaml up -d --build
+   ```
+   Zmiany w `docker/db/init.sql` nie zmieniają istniejącej bazy - migrację uruchamiamy osobno, po kopii.
+
+Znane ograniczenia:
+- Mailpit na produkcji nie jest wystawiony, więc maile (powitanie, newsletter) zostają na serwerze. Prawdziwa wysyłka wymaga dostawcy SMTP (`MAIL_HOST`, `MAIL_PORT` w `environment` usługi `php`) i logowania SMTP w `MailService`.
+- Konta demo mają jawne hasło `demo1234` - na publicznym serwerze po prezentacji trzeba je usunąć albo zmienić im hasła.
 
 ## Dostępność (WCAG)
 <!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->

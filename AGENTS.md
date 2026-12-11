@@ -28,7 +28,9 @@ Pełna lista funkcji, ekranów i checklista wymagań jest w `README.md`.
 - PostgreSQL przez PDO z prepared statements.
 - Czysty JavaScript (Fetch API) i czysty CSS. Bez npm, bundlerów i frameworków.
 - Composer tylko dla PHPMailer i PHPUnit.
-- Docker Compose: nginx, php-fpm (z cronem), postgres, mailpit i pgAdmin do pracy lokalnej.
+- Docker Compose: nginx, php-fpm (z cronem), postgres, mailpit i pgAdmin do pracy lokalnej (`docker-compose.yaml`).
+  Produkcja: `compose.production.yaml` (projekt `cookup-production`): Caddy (HTTPS, porty 80/443) → nginx → php,
+  baza i Mailpit bez portów na zewnątrz, kod w obrazach, zapisywalny tylko wolumen `uploads`. Opis w README (Deploy).
 - Konfiguracja w `.env`, w repo trzymamy `.env.example`.
 
 ## Struktura
@@ -117,8 +119,11 @@ Obecnie:
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
   przycisk ulubionych z `partials/favorite-button.html.php`, decyzja o collabach przez PATCH; teksty w `<main data-messages>`).
-- `docker/` - Dockerfile dla nginx, php i bazy. nginx: HTTP przekierowuje na HTTPS (certyfikat self-signed
-  tworzony przy budowaniu obrazu), PHP wykonuje tylko `index.php`. php: `php.ini-production` + `cookup.ini`,
+- `docker/` - Dockerfile dla nginx, php i bazy. nginx: `app.conf` (wspólne reguły: PHP wykonuje tylko `index.php`),
+  `nginx.conf` lokalnie (HTTP przekierowuje na HTTPS, certyfikat self-signed tworzony przy budowaniu obrazu),
+  `production.conf` za Caddy (HTTP, prawdziwe IP z `X-Forwarded-For`); obraz ma kopię `public/` (na produkcji bez montowania).
+  `.dockerignore`: `.env`, `.git`, `vendor`, `public/uploads` nie trafiają do obrazów. php: `composer install --no-dev`
+  i foldery `public/uploads/*` należące do www-data w obrazie (lokalnie przykrywa je katalog projektu), `php.ini-production` + `cookup.ini`,
   `crontab` kopiowany do `/etc/crontabs/root`; CMD uruchamia `crond` w tle (zadania dziedziczą zmienne kontenera)
   i `php-fpm` jako proces nr 1. Wynik zadań kierujemy do `/proc/1/fd/2` (stdout php-fpm to `/dev/null`).
   Po zmianie `crontab` lub Dockerfile: `docker compose up --build -d`.
@@ -146,6 +151,9 @@ Planowane (jeszcze ich nie ma):
 - Dane przykładowe (w tej kolejności): `docker compose exec -T php php scripts/seed-users.php`, potem `scripts/seed-loops.php`
 - Newsletter ręcznie (to samo, co robi cron): `docker compose exec -T php php scripts/send-newsletter.php`,
   harmonogram: `docker compose exec php crontab -l`
+- Produkcja lokalnie (zajmuje porty 80/443, więc najpierw `docker compose stop`):
+  `docker compose -f compose.production.yaml up -d --build`, potem seedy przez `-f compose.production.yaml exec php ...`;
+  powrót: `docker compose -f compose.production.yaml down` i `docker compose up -d`.
 - Baza (psql): `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
 - Sprawdzenie składni: `docker compose exec -T php php -l ścieżka/do/pliku.php`
 - Testy (jak już będą): `docker compose exec -T php vendor/bin/phpunit`
