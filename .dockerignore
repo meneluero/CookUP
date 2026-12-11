@@ -1,0 +1,11 @@
+# Pliki, które NIE trafiają do obrazów Dockera (COPY . . w docker/php/Dockerfile).
+# .env ma hasła - obraz nie może ich zawierać. vendor/ instaluje composer przy budowaniu,
+# a pliki użytkowników leżą w wolumenie, nie w obrazie.
+.git
+.env
+vendor
+public/uploads
+docker/data
+.idea
+.vscode
+*.log
