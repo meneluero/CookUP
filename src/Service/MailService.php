@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Loop;
 use PHPMailer\PHPMailer\Exception as MailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 use RuntimeException;
@@ -14,7 +15,7 @@ require_once dirname(__DIR__, 2) . '/config.php';
  Wysyłka poczty przez SMTP (PHPMailer). Kontroler woła tylko metody typu sendWelcomeEmail(),
  a połączenie, nagłówki i kodowanie polskich znaków zostają tutaj.
  Błąd wysyłki = RuntimeException z opisem do logu (kontroler nie musi znać biblioteki).
- Treść maili jest w lang/*.php - mail idzie w języku, w którym użytkownik korzysta ze strony.
+ Treść maili jest w lang/*.php - w języku strony (rejestracja) albo w języku konta (newsletter).
 */
 final class MailService
 {
@@ -31,6 +32,34 @@ final class MailService
     public function sendAccountExistsEmail(string $to): void
     {
         $this->send($to, '', $this->translator->get('mail.exists.subject'), $this->translator->get('mail.exists.body'));
+    }
+
+    /**
+     * Cotygodniowy newsletter z nowymi pętlami (scripts/send-newsletter.php).
+     *
+     * @param list<Loop> $loops
+     */
+    public function sendNewsletter(string $to, string $name, array $loops): void
+    {
+        $paragraphs = [$this->translator->get('mail.newsletter.intro', ['name' => $name])];
+
+        foreach ($loops as $loop) {
+            $paragraphs[] = $this->translator->get('mail.newsletter.loop', [
+                'title' => $loop->getTitle(),
+                'producer' => $loop->getProducer(),
+                'genre' => $loop->getGenre(),
+                'bpm' => $loop->getBpm(),
+                'key' => $loop->getMusicalKey(),
+                'url' => APP_URL . '/loops/' . $loop->getId(),
+            ]);
+        }
+
+        $paragraphs[] = $this->translator->get('mail.newsletter.footer', [
+            'loopsUrl' => APP_URL . '/loops',
+            'profileUrl' => APP_URL . '/profile',
+        ]);
+
+        $this->send($to, $name, $this->translator->get('mail.newsletter.subject'), implode("\n\n", $paragraphs));
     }
 
     private function send(string $to, string $name, string $subject, string $body): void

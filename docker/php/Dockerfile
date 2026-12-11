@@ -37,4 +37,12 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
       echo 'max_file_uploads = 5'; \
     } > "$PHP_INI_DIR/conf.d/cookup.ini"
 
+# CRON: zadania z docker/php/crontab. sed usuwa \r, gdyby Git na Windowsie zapisał plik z końcami linii CRLF
+# (crond nie rozpoznałby wtedy polecenia).
+COPY docker/php/crontab /etc/crontabs/root
+RUN sed -i 's/\r$//' /etc/crontabs/root
+
 COPY . .
+
+# crond działa w tle (zadania dostają zmienne kontenera, np. DB_*), a php-fpm zostaje głównym procesem kontenera
+CMD ["sh", "-c", "crond -b; exec php-fpm"]

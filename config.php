@@ -17,3 +17,6 @@ define('MAIL_HOST', getenv('MAIL_HOST') ?: 'mailpit');
 define('MAIL_PORT', (int) (getenv('MAIL_PORT') ?: 1025));
 define('MAIL_FROM', getenv('MAIL_FROM') ?: 'noreply@cookup.test');
 define('MAIL_FROM_NAME', getenv('MAIL_FROM_NAME') ?: 'CookUP+');
+
+// Adres strony do linków w mailach wysyłanych z CRON-a (skrypt nie ma żądania HTTP, z którego wziąłby adres).
+define('APP_URL', rtrim(getenv('APP_URL') ?: 'https://localhost', '/'));

@@ -1,0 +1,5 @@
+# CRON w kontenerze php (crond z Alpine, uruchamia go CMD w docker/php/Dockerfile). Czas kontenera = UTC.
+# Format: minuta godzina dzień-miesiąca miesiąc dzień-tygodnia (1 = poniedziałek) polecenie
+# Newsletter z nowymi pętlami co poniedziałek o 8:00. Wynik idzie do stderr procesu nr 1 (php-fpm),
+# czyli do logu kontenera (docker compose logs php) - stdout php-fpm prowadzi do /dev/null.
+0 8 * * 1 php /app/scripts/send-newsletter.php > /proc/1/fd/2 2>&1

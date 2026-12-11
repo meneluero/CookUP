@@ -55,6 +55,23 @@ final class LoopRepository extends Repository
     }
 
     /**
+     * @return list<Loop> pętle dodane w ostatnich $days dniach, od najnowszych (newsletter)
+     */
+    public function findAddedInLastDays(int $days, int $limit): array
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM ' . self::SOURCE
+            . " WHERE loops.created_at >= CURRENT_TIMESTAMP - INTERVAL '1 day' * :days"
+            . ' ORDER BY loops.created_at DESC, loops.id DESC LIMIT :limit'
+        );
+        $statement->bindValue('days', $days, PDO::PARAM_INT);
+        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map($this->mapRowToLoop(...), $statement->fetchAll());
+    }
+
+    /**
      * @return list<Loop> pętle jednego autora, od najnowszych
      */
     public function findByUser(int $userId): array
