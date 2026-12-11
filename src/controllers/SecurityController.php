@@ -143,7 +143,7 @@ final class SecurityController extends AppController
         if ($errors === []) {
             // create() zwraca null, gdy ten sam e-mail zapisał się równolegle - traktujemy to jak zajęty adres
             $isNewAccount = $this->userRepository->findByEmail($email) === null
-                && $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter) !== null;
+                && $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter, $this->language()) !== null;
 
             // zajęty e-mail: mail z ostrzeżeniem do właściciela i to samo przekierowanie co przy nowym koncie,
             // więc formularz nie zdradza, kto ma u nas konto. Konto jest już zapisane - błąd poczty go nie cofa.

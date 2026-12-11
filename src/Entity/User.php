@@ -29,6 +29,7 @@ final readonly class User
         private string $passwordHash,
         private string $role,
         private bool $newsletter,
+        private string $language,
         private DateTimeImmutable $createdAt,
     ) {
         if (!in_array($role, self::ROLES, true)) {
@@ -75,6 +76,12 @@ final readonly class User
     public function wantsNewsletter(): bool
     {
         return $this->newsletter;
+    }
+
+    // język konta ('pl' albo 'en') - w nim wysyłamy newsletter
+    public function getLanguage(): string
+    {
+        return $this->language;
     }
 
     public function getCreatedAt(): DateTimeImmutable

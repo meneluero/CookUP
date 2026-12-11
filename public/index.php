@@ -69,6 +69,7 @@ $routing = new Routing([
     ProfileController::class => static fn (): ProfileController => new ProfileController($loopRepository, $userRepository, $collabRepository),
     SecurityController::class => static fn (): SecurityController => new SecurityController($userRepository, new FailedLoginRepository($database), new MailService($translator)),
     PricingController::class => static fn (): PricingController => new PricingController($userRepository),
+    LanguageController::class => static fn (): LanguageController => new LanguageController($userRepository),
     AdminController::class => static fn (): AdminController => new AdminController($userRepository, $loopRepository, $uploadService, $collabRepository),
 ]);
 
@@ -90,6 +91,7 @@ $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/profile', ProfileController::class, 'index');
+$routing->post('/profile/newsletter', ProfileController::class, 'newsletter');
 $routing->get('/users/{id}', ProfileController::class, 'show');
 $routing->get('/admin', AdminController::class, 'index');
 $routing->post('/admin/users/{id}/role', AdminController::class, 'changeRole');

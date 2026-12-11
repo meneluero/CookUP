@@ -209,7 +209,11 @@ return [
     'profile.loops' => 'Loops ({count})',
     'profile.no_public_loops' => 'No loops on this profile yet.',
     'profile.favorites' => 'Favorites ({count})',
-    'profile.no_favorites' => 'You have no favorite loops yet. Add them with the Favorite button on the loop list.',
+    'profile.newsletter.on' => 'Newsletter on: an email with new loops every Monday.',
+    'profile.newsletter.off' => 'Newsletter off: you do not get the weekly email with new loops.',
+    'profile.newsletter.subscribe' => 'Subscribe',
+    'profile.newsletter.unsubscribe' => 'Unsubscribe',
+    'profile.no_favorites' =>'You have no favorite loops yet. Add them with the Favorite button on the loop list.',
 
     // cennik
     'pricing.title' => 'Pick your plan',
@@ -293,4 +297,14 @@ return [
         . "Someone tried to create a CookUP+ account with this email address. You already have an account,\n"
         . "so you can simply sign in. If it wasn't you, you can ignore this message.\n\n"
         . "The CookUP+ team",
+    'mail.newsletter.subject' => 'New loops on CookUP+ – your weekly roundup',
+    'mail.newsletter.intro' => "Hi {name},\n\n"
+        . "here are the newest loops added to CookUP+ in the last week:",
+    'mail.newsletter.loop' => "- {title} by {producer} ({genre}, {bpm} BPM, {key})\n  {url}",
+    'mail.newsletter.footer' => "Browse all loops here: {loopsUrl}\n\n"
+        . "Talk soon,\n"
+        . "The CookUP+ team\n\n"
+        . "--\n"
+        . "You are receiving this email because your account is subscribed to the CookUP+ newsletter.\n"
+        . "You can unsubscribe on your profile: {profileUrl}",
 ];

@@ -24,6 +24,12 @@ abstract class AppController
         return self::$translator->get($key, $params);
     }
 
+    // język bieżącego żądania: 'pl' albo 'en'
+    protected function language(): string
+    {
+        return self::$translator->language();
+    }
+
     protected function render(string $template, array $variables = []): void
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';
@@ -38,7 +44,7 @@ abstract class AppController
         $variables += [
             'csrfToken' => $this->csrfToken(),
             'currentUserName' => $_SESSION['user_name'] ?? null,
-            'lang' => self::$translator->language(),
+            'lang' => $this->language(),
             'dateFormat' => self::$translator->get('date.format'),
             'currentUrl' => (string) ($_SERVER['REQUEST_URI'] ?? '/'),
             't' => static fn (string $key, array $params = []): string => htmlspecialchars(self::$translator->get($key, $params)),

@@ -210,7 +210,11 @@ return [
     'profile.loops' => 'Pętle ({count})',
     'profile.no_public_loops' => 'Na tym profilu nie ma jeszcze pętli.',
     'profile.favorites' => 'Ulubione ({count})',
-    'profile.no_favorites' => 'Nie masz jeszcze ulubionych pętli. Dodasz je przyciskiem „Ulubiona” na liście pętli.',
+    'profile.newsletter.on' => 'Newsletter włączony: co poniedziałek e-mail z nowymi pętlami.',
+    'profile.newsletter.off' => 'Newsletter wyłączony: nie dostajesz cotygodniowego e-maila z nowymi pętlami.',
+    'profile.newsletter.subscribe' => 'Zapisz się',
+    'profile.newsletter.unsubscribe' => 'Wypisz się',
+    'profile.no_favorites' =>'Nie masz jeszcze ulubionych pętli. Dodasz je przyciskiem „Ulubiona” na liście pętli.',
 
     // cennik
     'pricing.title' => 'Wybierz plan',
@@ -294,4 +298,14 @@ return [
         . "ktoś próbował założyć konto w CookUP+ na ten adres e-mail. Masz już u nas konto,\n"
         . "więc wystarczy się zalogować. Jeśli to nie Ty, możesz zignorować tę wiadomość.\n\n"
         . "Zespół CookUP+",
+    'mail.newsletter.subject' => 'Nowe pętle w CookUP+ – podsumowanie tygodnia',
+    'mail.newsletter.intro' => "Cześć {name},\n\n"
+        . "oto najnowsze pętle dodane w CookUP+ w ostatnim tygodniu:",
+    'mail.newsletter.loop' => "- {title} – {producer} ({genre}, {bpm} BPM, {key})\n  {url}",
+    'mail.newsletter.footer' => "Wszystkie pętle znajdziesz tutaj: {loopsUrl}\n\n"
+        . "Do usłyszenia,\n"
+        . "Zespół CookUP+\n\n"
+        . "--\n"
+        . "Dostajesz tę wiadomość, bo Twoje konto jest zapisane na newsletter CookUP+.\n"
+        . "Możesz się wypisać na swoim profilu: {profileUrl}",
 ];

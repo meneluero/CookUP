@@ -41,6 +41,18 @@ final class ProfileController extends AppController
         ]);
     }
 
+    // POST /profile/newsletter z newsletter=1 (zapis) albo 0 (wypisanie) - formularz na własnym profilu.
+    // Docelowa wartość zamiast "przełącz", więc podwójne kliknięcie nie cofa wyboru.
+    public function newsletter(): void
+    {
+        $user = $this->requireUser($this->userRepository);
+        $this->requireCsrfToken();
+
+        $this->userRepository->updateNewsletter($user->getId(), ($_POST['newsletter'] ?? '') === '1');
+
+        $this->redirect('/profile');
+    }
+
     // GET /users/{id} - publiczny profil producenta, widzi go też gość; bez e-maila, ulubionych i collabów
     public function show(int $id): void
     {

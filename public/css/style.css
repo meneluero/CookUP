@@ -498,6 +498,12 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin: 0 var(--space-1) 0 0;
 }
 
+/* status newslettera i przycisk; na waskim ekranie przycisk schodzi pod tekst zamiast sie sciskac */
+.newsletter-form {
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
 .auth-card {
   width: min(100%, 28rem);
   margin-inline: auto;

@@ -15,6 +15,14 @@
                     <span class="badge"><?= $t('role.' . $user->getRole()) ?></span>
                     <?= $t('profile.member_since') ?> <time datetime="<?= $user->getCreatedAt()->format('Y-m-d') ?>"><?= $user->getCreatedAt()->format($dateFormat) ?></time>
                 </p>
+                <?php if (!$isPublic): ?>
+                    <form action="/profile/newsletter" method="post" class="inline-form newsletter-form">
+                        <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
+                        <input type="hidden" name="newsletter" value="<?= $user->wantsNewsletter() ? '0' : '1' ?>">
+                        <p class="row-note"><?= $t($user->wantsNewsletter() ? 'profile.newsletter.on' : 'profile.newsletter.off') ?></p>
+                        <button type="submit" class="button"><?= $t($user->wantsNewsletter() ? 'profile.newsletter.unsubscribe' : 'profile.newsletter.subscribe') ?></button>
+                    </form>
+                <?php endif; ?>
             </div>
             <?php if (!$isPublic): ?>
                 <div class="row-actions">

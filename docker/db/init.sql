@@ -12,8 +12,11 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'starter',
     newsletter BOOLEAN NOT NULL DEFAULT FALSE,
+    -- język konta (rejestracja, przełącznik PL/EN) - w nim idzie newsletter
+    language VARCHAR(2) NOT NULL DEFAULT 'pl',
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT users_role_check CHECK (role IN ('starter', 'pro', 'admin'))
+    CONSTRAINT users_role_check CHECK (role IN ('starter', 'pro', 'admin')),
+    CONSTRAINT users_language_check CHECK (language IN ('pl', 'en'))
 );
 
 -- jeden e-mail = jedno konto, bez względu na wielkość liter (ostatnia linia obrony przy rejestracji)
@@ -64,6 +67,16 @@ CREATE TABLE IF NOT EXISTS failed_logins (
 
 -- pod zapytanie "ile nieudanych prób dla tego e-maila w ostatnich minutach"
 CREATE INDEX IF NOT EXISTS failed_logins_email_idx ON failed_logins (email, attempted_at);
+
+-- wysłane newslettery: najwyżej jeden na osobę w tygodniu (klucz główny), więc ponowne
+-- uruchomienie skryptu po awarii poczty wysyła tylko brakujące maile, bez duplikatów
+CREATE TABLE IF NOT EXISTS newsletter_sends (
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    -- poniedziałek tygodnia, za który poszedł newsletter
+    week DATE NOT NULL,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, week)
+);
 
 -- FUNKCJA: ile pętli ma użytkownik. Liczymy w jednym miejscu - korzysta z niej wyzwalacz niżej
 -- i PHP (LoopRepository::countByUser(), np. "4/5 loops used" dla Startera).

@@ -11,6 +11,7 @@ declare(strict_types=1);
 use App\Database;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\Translator;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -25,7 +26,7 @@ $accounts = [
 ];
 
 foreach ($accounts as $account) {
-    $id = $repository->create($account['name'], $account['email'], password_hash(DEMO_PASSWORD, PASSWORD_DEFAULT), false);
+    $id = $repository->create($account['name'], $account['email'], password_hash(DEMO_PASSWORD, PASSWORD_DEFAULT), false, Translator::DEFAULT_LANGUAGE);
 
     if ($id === null) {
         printf("Skipped %s - account already exists.\n", $account['email']);
