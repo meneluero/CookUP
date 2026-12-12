@@ -22,11 +22,8 @@
                 <?php foreach ($plans as $plan): ?>
                     <article class="panel plan<?= $plan['highlighted'] ? ' plan--highlighted' : '' ?>">
                         <header class="plan-header">
-                            <?php if ($plan['highlighted']): ?>
-                                <p class="plan-badge"><?= $t('pricing.popular') ?></p>
-                            <?php endif; ?>
                             <h3><?= htmlspecialchars($plan['name']) ?></h3>
-                            <p class="plan-price"><strong><?= htmlspecialchars($plan['price']) ?></strong> <?= $t('pricing.per_month') ?></p>
+                            <p class="plan-price"><?= htmlspecialchars($plan['price']) ?></p>
                             <p class="plan-note"><?= htmlspecialchars($plan['note']) ?></p>
                         </header>
 
@@ -50,29 +47,6 @@
                     </article>
                 <?php endforeach; ?>
             </div>
-        </section>
-
-        <section aria-labelledby="compare-heading">
-            <h2 id="compare-heading"><?= $t('pricing.compare') ?></h2>
-            <table class="compare-table">
-                <caption class="visually-hidden"><?= $t('pricing.compare.caption') ?></caption>
-                <thead>
-                    <tr>
-                        <th scope="col"><?= $t('pricing.compare.feature') ?></th>
-                        <th scope="col">Starter</th>
-                        <th scope="col">Pro</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($comparison as $row): ?>
-                        <tr>
-                            <th scope="row"><?= htmlspecialchars($row['feature']) ?></th>
-                            <td><?= htmlspecialchars($row['starter']) ?></td>
-                            <td><?= htmlspecialchars($row['pro']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
         </section>
     </main>
 

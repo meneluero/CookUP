@@ -39,7 +39,7 @@ final class PricingController extends AppController
                 ],
                 [
                     'name' => 'Pro',
-                    'price' => $this->t('pricing.price_free'),
+                    'price' => $this->t('pricing.price_beta'),
                     'note' => $this->t('pricing.pro.note'),
                     'features' => [
                         $this->t('pricing.feature.upload_unlimited'),
@@ -50,15 +50,6 @@ final class PricingController extends AppController
                     'highlighted' => true,
                     'cta' => $this->planAction(User::ROLE_PRO, $currentRole),
                 ],
-            ],
-            'comparison' => [
-                [
-                    'feature' => $this->t('pricing.compare.uploads'),
-                    'starter' => $this->t('pricing.compare.up_to', $limit),
-                    'pro' => $this->t('pricing.compare.unlimited'),
-                ],
-                ['feature' => $this->t('pricing.compare.format'), 'starter' => 'MP3', 'pro' => $this->t('pricing.compare.wav_or_mp3')],
-                ['feature' => $this->t('pricing.compare.collabs'), 'starter' => $this->t('pricing.compare.yes'), 'pro' => $this->t('pricing.compare.yes')],
             ],
         ]);
     }
