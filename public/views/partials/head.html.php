@@ -21,6 +21,8 @@
             : (systemPrefersDark ? 'dark' : 'light');
     })();
 </script>
+<!-- czcionka pobierana od razu, razem z CSS, żeby tekst nie "przeskakiwał" po załadowaniu -->
+<link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/theme.js" defer></script>
 <script src="/js/forms.js" defer></script>

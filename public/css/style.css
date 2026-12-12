@@ -1,68 +1,110 @@
 /* ==========================================================
    CookUP+ - glowny arkusz stylow
-   Ostylowane sa wszystkie widoki (wspolne komponenty: panel, karty, przyciski, tabele).
+   Kierunek "Sampler": czarna (w jasnym motywie biala) obudowa i pady zamiast pigulek.
+   Fiolet tylko jako mala "dioda" przy tym, co aktywne albo wybrane, i jako fokus.
+   Czytelne liczby BPM i tonacji. Bez gradientow i swiecenia.
    Pisane mobile first: najpierw telefon, potem wieksze ekrany w media query.
    ========================================================== */
 
+/* ---------- 0. Czcionka ----------
+   Archivo (licencja OFL, public/fonts/OFL.txt), hostowana u nas - bez zapytan do Google.
+   Jeden plik zmienny obsluguje grubosci 400-700; dwa zakresy znakow (latin, latin-ext z polskimi literami),
+   przegladarka pobiera tylko ten, ktorego znaki sa na stronie. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- 1. Zmienne CSS (tokeny projektu) ----------
-   Wszystkie kolory, odstepy i zaokraglenia trzymamy tutaj,
-   a nizej juz tylko uzywamy var(). Nazwy sa od roli, nie od koloru.
-   Motyw wybiera atrybut data-theme na <html>: :root to wariant jasny,
-   html[data-theme="dark"] to ciemny (wyglad z figmy).
-   Kontrast tekstu >= 4.5:1, ramek pol i fokusu >= 3:1 w obu motywach. */
+   Wszystkie kolory, odstepy i zaokraglenia trzymamy tutaj, a nizej juz tylko uzywamy var().
+   Nazwy sa od roli, nie od koloru. Motyw wybiera atrybut data-theme na <html>:
+   :root to wariant jasny, html[data-theme="dark"] to ciemny.
+   Kontrast sprawdzony dla kazdej pary: tekst >= 4.5:1 (zwykle 6-17:1), ramki pol i fokus >= 3:1. */
 :root {
   color-scheme: light;
-  --color-bg: #f5f5f5;
-  --color-surface: #ffffff;         /* sidebar, panele, wiersze petli */
-  --color-surface-muted: #ebebeb;   /* tagi, pola, przyciski drugorzedne */
-  --color-text: #111111;
-  --color-muted: #5e6162;           /* etykiety i opisy */
-  --color-primary: #111111;         /* glowne akcje - tu czarne "pigulki" */
-  --color-primary-hover: #333333;
-  --color-border: #dcdcdc;
-  --color-focus: rgb(17 17 17 / 75%);
-  --color-danger-bg: #fff1f2;
-  --color-danger-text: #be123c;
-  --color-success-text: #15803d;   /* status "accepted", kontrast 5:1 na bialym */
-  --shadow-soft: 0 18px 45px rgb(17 17 17 / 12%);
+  --color-bg: #f4f4f5;              /* tlo strony */
+  --color-shell: #fafafa;           /* "obudowa": pasek boczny i odtwarzacz */
+  --color-surface: #ffffff;         /* panele, karty */
+  --color-surface-muted: #ececee;   /* pady drugorzedne */
+  --color-surface-hover: #e4e4e7;   /* wiersz i pad pod myszka */
+  --color-field: #ffffff;           /* tlo pol formularza */
+  --color-text: #111113;
+  --color-muted: #5d5d66;           /* opisy, etykiety drugorzedne */
+  --color-border: #e0e0e3;          /* krawedzie paneli i linie miedzy wierszami */
+  --color-border-control: #c9c9ce;  /* krawedz padow */
+  --color-border-strong: #7a7a83;   /* ramki pol formularza (>= 3:1) */
+  --color-inverse: #111113;         /* glowna akcja: pad w kolorze tekstu */
+  --color-inverse-hover: #2b2b30;
+  --color-on-inverse: #ffffff;
+  --color-accent: #6443cc;          /* fiolet tylko jako "dioda": aktywne, wybrane, fokus */
+  --color-on-accent: #ffffff;       /* tekst na fiolecie (plus w logo, plakietka) */
+  --color-accent-text: #5c39c1;     /* drobny fioletowy tekst (numery krokow) */
+  --color-focus: var(--color-accent);
+  --color-danger-bg: #ffebec;
+  --color-danger-text: #b71532;
+  --color-success-text: #137738;
+  --shadow-soft: 0 12px 32px rgb(24 23 33 / 12%);
 
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2rem;
 
-  --radius: 0.5rem;                /* w figmie karty maja male zaokraglenia */
-  --radius-sm: 0.25rem;            /* tagi BPM / tonacja */
-  --radius-pill: 999px;
+  --radius: 0.5rem;      /* panele i karty */
+  --radius-pad: 0.375rem; /* pady: przyciski, pola, filtry */
+  --radius-sm: 0.25rem;  /* tagi BPM / tonacja */
 
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+  --font-sans: "Archivo", system-ui, sans-serif;
 
-  /* rozmiary tekstu, zeby nie wpisywac co chwile innych liczb */
-  --text-xs: 0.75rem;   /* etykiety monospace */
-  --text-sm: 0.875rem;  /* przyciski, opisy */
-  --text-md: 1rem;      /* tytuly petli */
-  --text-lg: 1.25rem;   /* logo, naglowek promo */
+  /* skala tekstu (stala, w rem - interfejs roboczy nie skaluje sie plynnie) */
+  --text-xs: 0.8125rem;  /* podpisy, plakietki */
+  --text-sm: 0.875rem;   /* przyciski, etykiety, opisy */
+  --text-md: 1rem;       /* tekst, tytuly petli */
+  --text-lg: 1.25rem;    /* naglowki sekcji */
+  --text-xl: 1.5rem;
+
+  accent-color: var(--color-accent); /* natywne checkboxy, radio i suwak glosnosci w kolorze akcentu */
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #131313;              /* kolory wziete z figmy */
-  --color-surface: #0e0e0e;
-  --color-surface-muted: #1b1b1b;
-  --color-text: #f5f5f5;
-  --color-muted: #8a8d8e;
-  --color-primary: #ffffff;         /* biale "pigulki" z figmy */
-  --color-primary-hover: #d9d9d9;
-  --color-border: #262626;
-  --color-focus: rgb(255 255 255 / 75%);
-  --color-danger-bg: #3f121d;
-  --color-danger-text: #fda4af;
-  --color-success-text: #86efac;
-  --shadow-soft: 0 18px 45px rgb(0 0 0 / 32%);
+  --color-bg: #0b0b0c;              /* prawie czern, bez odcienia */
+  --color-shell: #0e0e10;
+  --color-surface: #141416;
+  --color-surface-muted: #1c1c1f;
+  --color-surface-hover: #242428;
+  --color-field: #0b0b0c;           /* pole "wpuszczone" w panel, jak wyswietlacz */
+  --color-text: #ececee;
+  --color-muted: #9b9ba4;
+  --color-border: #232326;
+  --color-border-control: #303034;
+  --color-border-strong: #6e6e76;
+  --color-inverse: #ececee;
+  --color-inverse-hover: #ffffff;
+  --color-on-inverse: #0b0b0c;
+  --color-accent: #9d8cff;
+  --color-on-accent: #0b0b0c;
+  --color-accent-text: #b3a8ff;
+  --color-danger-bg: #45181d;
+  --color-danger-text: #ff9da5;
+  --color-success-text: #89e29d;
+  --shadow-soft: 0 12px 32px rgb(0 0 0 / 40%);
 }
 
-/* ---------- 4. Box model ----------
+/* ---------- 2. Box model ----------
    Dzieki temu width liczy sie razem z paddingiem i borderem. */
 *,
 *::before,
@@ -70,17 +112,24 @@ html[data-theme="dark"] {
   box-sizing: border-box;
 }
 
-/* ---------- 5. Kolor, tekst i stany ---------- */
+/* ---------- 3. Kolor, tekst i stany ---------- */
 html {
   background: var(--color-bg);
+  scrollbar-color: var(--color-border-strong) var(--color-bg);
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: 1.6;
+  font-size: var(--text-md);
+  line-height: 1.55;
   color: var(--color-text);
   background: var(--color-bg);
+}
+
+::selection {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 h1,
@@ -88,43 +137,49 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
-/* naglowek strony skaluje sie plynnie z szerokoscia ekranu,
-   w figmie jest troche ciensze i ciasniej zlozone */
+p {
+  text-wrap: pretty;
+}
+
 h1 {
-  font-size: clamp(2rem, 6vw, 3.5rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
-/* male naglowki sekcji w stylu "monospace caps" jak w projekcie */
+/* naglowki sekcji - czytelne, w kolorze tekstu */
 h2 {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 a {
-  color: var(--color-primary);
-  text-decoration-thickness: 0.12em;
+  color: var(--color-text);
+  text-decoration-thickness: 0.08em;
   text-underline-offset: 0.2em;
 }
 
 a:hover {
-  opacity: 0.8;
+  text-decoration-thickness: 0.16em;
 }
 
 /* fokusu nie usuwamy - uzytkownik klawiatury musi widziec gdzie jest */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* label ukryty dla oka, ale czytnik ekranu dalej go przeczyta */
@@ -137,50 +192,80 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-/* ---------- Przyciski ---------- */
-/* bazowy wyglad zwyklego <button> bez klasy (np. na stronie logowania) */
+/* "Przejdz do tresci" - pierwszy element dla klawiatury, widoczny dopiero po fokusie */
+.skip-link {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pad);
+  font-weight: 600;
+  color: var(--color-on-inverse);
+  text-decoration: none;
+  background: var(--color-inverse);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---------- Pady (przyciski) ----------
+   Ksztalt jak gumowy pad w samplerze: male zaokraglenie i "wcisniecie" przy kliknieciu. */
+/* bazowy wyglad zwyklego <button> bez klasy */
 button {
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-surface);
+  border: 1px solid var(--color-inverse);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
 }
 
 button:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-inverse-hover);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem; /* odstep ikony od tekstu */
+  gap: var(--space-1); /* odstep ikony od tekstu */
+  min-height: 2.5rem;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pad);
   font: inherit;
   font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
   color: var(--color-text);
   text-decoration: none;
   background-color: var(--color-surface-muted);
   cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 80ms ease-out;
 }
 
 /* tlo powtarzamy, bo inaczej nadpisalby je button:hover */
 .button:hover {
-  border-color: var(--color-muted);
-  background-color: var(--color-surface-muted);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
 }
 
-/* wypelniona wersja - glowna akcja na ekranie */
+/* wcisniecie pada */
+.button:active {
+  transform: translateY(1px);
+}
+
+/* wypelniona wersja - glowna akcja na ekranie: pad w kolorze tekstu (bialy na czarnym) */
 .button--primary {
-  color: var(--color-surface);
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--color-on-inverse);
+  background-color: var(--color-inverse);
+  border-color: var(--color-inverse);
 }
 
 /* na wypelnionym przycisku zmiana ramki nie bylaby widac, wiec zmieniamy tlo */
 .button--primary:hover {
-  background-color: var(--color-primary-hover);
+  border-color: var(--color-inverse-hover);
+  background-color: var(--color-inverse-hover);
 }
 
 /* akcja nieodwracalna (usuwanie) - czerwona, zeby nie kliknac jej przez pomylke.
@@ -198,36 +283,37 @@ button:hover {
 }
 
 /* ---------- Pola formularza ----------
-   checkbox, radio i suwak glosnosci zostaja natywne (ustawia je color-scheme).
-   Ramka w kolorze --color-muted, zeby pole bylo widoczne (kontrast >= 3:1). */
+   checkbox, radio i suwak glosnosci zostaja natywne (kolor daje accent-color).
+   Ramka w kolorze --color-border-strong, zeby pole bylo widoczne (kontrast >= 3:1). */
 input:not([type="checkbox"], [type="radio"], [type="range"]),
 textarea,
 select {
   width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-muted);
-  border-radius: var(--radius);
+  min-height: 2.5rem;
+  padding: var(--space-1) 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pad);
   font: inherit;
   color: var(--color-text);
-  background: var(--color-surface);
+  caret-color: var(--color-accent);
+  background: var(--color-field);
+}
+
+/* podpowiedz w pustym polu ma ten sam kontrast co opisy (>= 4.5:1) */
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--color-primary);
-  outline: 3px solid var(--color-focus);
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
-/* wyszukiwarka i filtry jako "pigulki" jak w figmie */
-input[type="search"],
-input[type="number"],
-select {
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface-muted);
-}
-
-/* ---------- Naglowek (na telefonie u gory, na desktopie sidebar) ---------- */
+/* ---------- Naglowek (na telefonie u gory, na desktopie pasek boczny) ---------- */
 .site-header {
   display: flex;
   flex-wrap: wrap;
@@ -235,7 +321,7 @@ select {
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2);
-  background-color: var(--color-surface);
+  background-color: var(--color-shell);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -244,19 +330,33 @@ select {
   display: flex;
   flex-direction: column;
   margin-right: auto;
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .logo strong {
-  font-size: var(--text-lg);
-  font-weight: 500;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* plus w logo jako maly zapalony pad, od linii bazowej do wysokosci wielkich liter */
+.logo-plus {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 0.12em;
+  border-radius: var(--radius-sm);
+  font-size: 0.8em;
+  line-height: 0.95em;
+  text-align: center;
+  vertical-align: -0.02em;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .logo small {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
   color: var(--color-muted);
 }
 
@@ -268,7 +368,7 @@ select {
   width: 100%;
 }
 
-/* "Signed in as ..." obok przycisku wylogowania albo przyciski logowania */
+/* "Zalogowano jako ..." obok przycisku wylogowania albo przyciski logowania */
 .user-menu {
   display: flex;
   flex-wrap: wrap;
@@ -290,29 +390,41 @@ select {
 .main-nav ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .main-nav a {
-  display: block;
-  padding: var(--space-1) 0.875rem;
-  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: var(--space-1) 0.75rem;
+  border-radius: var(--radius-pad);
+  font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
 }
 
 .main-nav a:hover {
   color: var(--color-text);
+  background-color: var(--color-surface-hover);
+}
+
+/* aktywna zakladka (aria-current) - jasniejsze tlo i zapalona dioda przed nazwa */
+.main-nav a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--color-text);
   background-color: var(--color-surface-muted);
 }
 
-/* aktywna zakladka - wybieramy ja po atrybucie aria-current */
-.main-nav a[aria-current="page"] {
-  color: var(--color-surface);
-  background-color: var(--color-primary);
+.main-nav a[aria-current="page"]::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--color-accent);
 }
 
 /* ---------- Przelacznik motywu ----------
@@ -326,20 +438,15 @@ select {
   padding: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pad);
+  background: var(--color-surface-muted);
   color: var(--color-text);
   cursor: pointer;
 }
 
 .theme-toggle:hover {
-  background: var(--color-surface-muted);
-}
-
-.theme-toggle:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+  background: var(--color-surface-hover);
 }
 
 .theme-toggle .icon-sun,
@@ -352,13 +459,14 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 /* ---------- Przelacznik jezyka PL/EN ----------
-   Na telefonie obok przelacznika motywu. Wybrany jezyk ma aria-pressed="true". */
+   Dwa pady obok siebie, wybrany jezyk (aria-pressed="true") jest zapalony. */
 .language-switch {
   display: inline-flex;
+  gap: 2px;
   padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pad);
+  background: var(--color-surface-muted);
 }
 
 .language-switch button {
@@ -366,22 +474,23 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   min-height: 38px;
   padding: 0 var(--space-1);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-muted);
-  font-family: var(--font-mono);
+  font: inherit;
   font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .language-switch button:hover {
   color: var(--color-text);
-  background: var(--color-surface-muted);
+  background: var(--color-surface-hover);
 }
 
 .language-switch button[aria-pressed="true"] {
-  color: var(--color-surface);
-  background: var(--color-primary);
+  color: var(--color-on-inverse);
+  background: var(--color-inverse);
 }
 
 /* ---------- Glowna zawartosc ---------- */
@@ -395,6 +504,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .page-intro p {
+  max-width: 65ch;
   margin: var(--space-1) 0 0;
   color: var(--color-muted);
 }
@@ -408,15 +518,16 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--color-muted);
 }
 
+/* strona glowna "sprzedaje" pomysl, wiec tylko tu naglowek rosnie z ekranem */
 .hero h1 {
   max-width: 18ch;
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  letter-spacing: -0.035em;
 }
 
 .hero-lead {
@@ -436,7 +547,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .steps {
   display: grid;
   gap: var(--space-2);
-  margin: var(--space-1) 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
@@ -448,8 +559,8 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .steps h3::before {
   content: counter(step) ". ";
-  font-family: var(--font-mono);
-  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent-text);
 }
 
 .steps p {
@@ -491,7 +602,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 /* ---------- Profil i logowanie ---------- */
 .profile-card h1 {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-size: 2rem;
 }
 
 .profile-card .badge {
@@ -510,13 +621,14 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .auth-card h1 {
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-size: 2rem;
 }
 
 .auth-card .row-note {
   margin-top: calc(-1 * var(--space-1));
 }
 
+/* zakladki Logowanie / Rejestracja jako dwa pady, aktywna zapalona */
 .auth-tabs {
   display: flex;
   gap: var(--space-1);
@@ -525,17 +637,24 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .auth-tabs a {
   flex: 1;
   padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pad);
+  font-weight: 600;
   text-align: center;
   text-decoration: none;
   color: var(--color-muted);
+  background-color: var(--color-surface-muted);
+}
+
+.auth-tabs a:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
 }
 
 .auth-tabs a[aria-current="page"] {
-  border-color: var(--color-primary);
-  color: var(--color-surface);
-  background-color: var(--color-primary);
+  border-color: var(--color-inverse);
+  color: var(--color-on-inverse);
+  background-color: var(--color-inverse);
 }
 
 .auth-form {
@@ -547,7 +666,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   width: 100%;
 }
 
-/* wspolny wyglad paneli (filtry, promo) */
+/* wspolny wyglad paneli (filtry, promo, karty) */
 .panel {
   display: grid;
   gap: var(--space-2);
@@ -565,16 +684,15 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .field {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.375rem;
 }
 
 .field label,
-.bpm-range legend {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+.bpm-range legend,
+.genres legend {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 /* BPM od-do: dwa pola w jednym rzedzie pod wspolna etykieta (legend) */
@@ -589,16 +707,17 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .bpm-range legend {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.375rem;
   padding: 0;
 }
 
 .bpm-range input {
   flex: 1;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-/* checkbox "Favorites only" i przyciski formularza */
+/* checkbox "Tylko ulubione" i przyciski formularza */
 .filters-actions {
   display: flex;
   flex-wrap: wrap;
@@ -616,7 +735,13 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   cursor: pointer;
 }
 
-/* gatunki jako "pigulki" - flexbox bo to jeden rzad ktory sie zawija */
+.checkbox input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+/* gatunki jako pady - flexbox bo to jeden rzad ktory sie zawija */
 .genres {
   display: flex;
   flex-wrap: wrap;
@@ -628,46 +753,54 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .genres legend {
   margin-bottom: var(--space-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
 }
 
 .chip {
   position: relative;
-  padding: 0.25rem var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pad);
+  font-size: var(--text-sm);
+  font-weight: 500;
   background-color: var(--color-surface-muted);
   cursor: pointer;
+  transition: background-color 150ms ease-out;
 }
 
-/* sam radio chowamy, klikamy w cala pigulke (label) */
+/* sam radio chowamy, klikamy w caly pad (label) */
 .chip input {
   position: absolute;
   opacity: 0;
 }
 
 .chip:hover {
-  border-color: var(--color-muted);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
 }
 
-/* zaznaczona pigulka dostaje kolor glownej akcji */
+/* wybrany gatunek - jasniejszy pad z zapalona dioda (jak aktywna zakladka) */
 .chip:has(input:checked) {
-  color: var(--color-surface);
-  background-color: var(--color-primary);
+  border-color: var(--color-border-strong);
+  font-weight: 600;
+  background-color: var(--color-surface-hover);
 }
 
-/* radio jest niewidoczny, wiec fokus pokazujemy na pigulce */
+.chip:has(input:checked)::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-1);
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+/* radio jest niewidoczny, wiec fokus pokazujemy na padzie */
 .chip:has(input:focus-visible) {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* ---------- Lista petli ---------- */
@@ -675,7 +808,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .row-list {
   display: grid;
   gap: var(--space-1);
-  margin: var(--space-1) 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -684,28 +817,29 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .row-card {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-2);
+  padding: 0.75rem var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background-color: var(--color-surface);
+  transition: background-color 150ms ease-out;
 }
 
-/* podswietlenie wiersza jak w figmie - wiadomo nad czym jest myszka */
+/* podswietlenie wiersza - wiadomo nad czym jest myszka */
 .loop-card:hover,
 .row-card:hover {
-  background-color: var(--color-surface-muted);
+  background-color: var(--color-surface-hover);
 }
 
 /* to samo gdy chodzimy tabem po przyciskach w srodku karty */
 .loop-card:focus-within,
 .row-card:focus-within {
-  border-color: var(--color-muted);
+  border-color: var(--color-border-strong);
 }
 
 .loop-card h3,
 .row-card h3 {
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .loop-card h3 a,
@@ -714,10 +848,14 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   text-decoration: none;
 }
 
+.loop-card h3 a:hover,
+.row-card h3 a:hover {
+  text-decoration: underline;
+}
+
 .loop-card header p,
 .row-meta {
   margin: 0;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
@@ -728,11 +866,11 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   color: inherit;
 }
 
-/* BPM, tonacja, gatunek itd. jako male tagi */
+/* BPM, tonacja, gatunek - odczyty jak na wyswietlaczu: rowne cyfry */
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -741,8 +879,9 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .tags li {
   padding: 0.125rem var(--space-1);
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   background-color: var(--color-surface-muted);
 }
 
@@ -753,23 +892,102 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   flex-wrap: wrap;
 }
 
-/* karta petli na telefonie: okladka | tytul, pod spodem tagi i przyciski na cala szerokosc */
-.loop-card {
-  grid-template-columns: 3.5rem 1fr;
-  align-items: center;
+/* wiersz petli - jak lista sampli w programie do muzyki: linie miedzy wierszami zamiast osobnych kart.
+   Telefon: okladka | tytul i odczyty BPM / tonacja / gatunek | pady z ikonami. */
+.loop-list {
+  gap: 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.loop-card .tags,
-.loop-card .actions {
-  grid-column: 1 / -1;
+.loop-card {
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 0.25rem var(--space-2);
+  align-items: center;
+  padding: 0.625rem var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.loop-card:hover,
+.loop-card:focus-within {
+  background-color: var(--color-surface);
 }
 
 .loop-card-cover {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: var(--radius-sm);
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-pad);
   object-fit: cover;
   background-color: var(--color-surface-muted);
+}
+
+.loop-card .tags {
+  grid-column: 2;
+  grid-row: 2;
+  gap: 0 var(--space-2);
+}
+
+.loop-card .actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+}
+
+/* odczyty zamiast szarych etykiet: liczba BPM najwyrazniej, tonacja, gatunek najciszej */
+.loop-card .tags li {
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-muted);
+  background: none;
+}
+
+.loop-card [data-field="bpm"] {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.loop-card .tags [data-field="key"] {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* w wierszu pady sa kwadratowe, z sama ikona; nazwa przycisku zostaje dla czytnika ekranu */
+.loop-card .button {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.loop-card .button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Play w wierszu to "zgaszony" pad - nie zalewamy listy wypelnionymi przyciskami */
+.loop-card .play-button {
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+  background-color: var(--color-surface-muted);
+}
+
+.loop-card .play-button:hover {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
+}
+
+.play-button svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 /* stan listy z API (public/js/loops.js): ladowanie, liczba wynikow, brak wynikow, blad */
@@ -784,7 +1002,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .status.is-error {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-danger-text);
 }
 
@@ -809,18 +1027,19 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   fill: currentColor;
 }
 
-/* ---------- Komunikat po akcji (role="status") ---------- */
+/* ---------- Komunikat po akcji (role="status") ----------
+   Pelna ramka i delikatne tlo zamiast paska z boku. */
 .notice {
   margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-primary);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background-color: var(--color-surface);
 }
 
 .notice--error {
-  border-left-color: var(--color-danger-text);
+  border-color: var(--color-danger-text);
+  background-color: var(--color-danger-bg);
 }
 
 .notice ul {
@@ -859,14 +1078,11 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .badge {
   display: inline-block;
   margin-left: var(--space-1);
-  padding: 0.125rem var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
+  padding: 0.0625rem var(--space-1);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   vertical-align: middle;
   color: var(--color-muted);
   background-color: var(--color-surface);
@@ -888,7 +1104,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin-block: var(--space-4);
 }
 
-/* przycisk "Send a collab" w szerokosci tekstu, a nie calej sekcji */
+/* przycisk "Wyslij collab" w szerokosci tekstu, a nie calej sekcji */
 .collabs > .button {
   justify-self: start;
 }
@@ -934,7 +1150,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .plans {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 /* naglowek | lista funkcji | przycisk - przycisk zawsze na dole karty */
@@ -944,7 +1160,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .plan--highlighted {
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
   box-shadow: var(--shadow-soft);
 }
 
@@ -954,8 +1170,8 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .plan-header h3 {
-  font-size: var(--text-lg);
-  font-weight: 500;
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 
 .plan-header p {
@@ -968,13 +1184,11 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   top: var(--space-3);
   right: var(--space-3);
   padding: 0.125rem var(--space-1);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-surface);
-  background-color: var(--color-primary);
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background-color: var(--color-accent);
 }
 
 .plan-price {
@@ -983,8 +1197,9 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .plan-price strong {
   font-size: 2.5rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   color: var(--color-text);
 }
 
@@ -1004,29 +1219,33 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .plan-features li {
   position: relative;
-  padding-left: 1.5rem;
+  padding-left: 1.75rem;
 }
 
-/* znaczek tylko dla oka - pusty tekst alternatywny, czytnik go pominie */
+/* znaczek "ptaszek" narysowany SVG-iem (maska), dla czytnika to tylko dekoracja */
 .plan-features li::before {
-  content: "✓";
-  content: "✓" / "";
+  content: "";
   position: absolute;
+  top: 0.2em;
   left: 0;
-  font-weight: 600;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--color-text);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .plan .button {
   width: 100%;
 }
 
-/* "Your current plan" - napis zamiast przycisku */
+/* "Twoj obecny plan" - napis zamiast przycisku */
 .plan-current {
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  border: 1px dashed var(--color-muted);
-  border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-pad);
   font-size: var(--text-sm);
+  font-weight: 600;
   text-align: center;
   color: var(--color-muted);
 }
@@ -1034,18 +1253,19 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 /* tabela porownania - 3 krotkie kolumny mieszcza sie tez na telefonie */
 .compare-table {
   width: 100%;
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   border-spacing: 0;
   overflow: hidden;
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   background-color: var(--color-surface);
 }
 
 .compare-table th,
 .compare-table td {
-  padding: var(--space-1) var(--space-2);
+  padding: 0.625rem var(--space-2);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
 }
@@ -1055,23 +1275,20 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 }
 
 .compare-table thead th {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--color-muted);
+  background-color: var(--color-surface-muted);
 }
 
 .compare-table tbody th {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* widoczny podpis tabeli (profil: collaby przychodzace i wyslane) */
 .compare-table caption {
-  padding: var(--space-1) var(--space-2);
+  padding: 0.625rem var(--space-2);
   border-bottom: 1px solid var(--color-border);
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
 }
 
@@ -1079,28 +1296,20 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin-top: var(--space-3);
 }
 
-/* ---------- Promo (Pro Pack) ---------- */
-.promo h2 {
-  font-family: var(--font-sans);
-  font-size: var(--text-lg);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--color-text);
-}
-
+/* ---------- Promo (Pro) ---------- */
 .promo p {
   margin: 0;
   color: var(--color-muted);
 }
 
 /* ---------- Odtwarzacz na dole ----------
-   sticky - zostaje przyklejony do dolu podczas przewijania */
+   sticky - zostaje przyklejony do dolu podczas przewijania. Tlo jak pasek boczny ("obudowa"). */
 .player {
   position: sticky;
   bottom: 0;
   padding: var(--space-1) var(--space-2);
   border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  background-color: var(--color-shell);
 }
 
 /* okladka | tytul i autor | natywny odtwarzacz; na telefonie odtwarzacz w drugim wierszu */
@@ -1114,7 +1323,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .player-cover {
   width: 3rem;
   height: 3rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pad);
   object-fit: cover;
 }
 
@@ -1141,7 +1350,6 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .track-info small,
 .copyright {
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
@@ -1150,12 +1358,26 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin: var(--space-1) 0 0;
 }
 
+/* ruch tylko jako informacja o stanie; kto wylaczyl animacje w systemie, nie dostaje zadnych */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 /* =========================================================
    7. Wieksze ekrany - rozszerzamy uklad dopiero gdy jest miejsce
    ========================================================= */
 
 /* tablet (768px) */
 @media (min-width: 48rem) {
+  h1 {
+    font-size: 2.5rem;
+  }
+
   /* filtry w kilku kolumnach, gatunki na cala szerokosc */
   .filters-form {
     grid-template-columns: 2fr 1.5fr 1fr 1fr;
@@ -1182,14 +1404,27 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
     margin-right: auto;
   }
 
-  /* karta petli w jednym rzedzie: okladka | tytul | tagi | akcje */
+  /* wiersz petli w jednej linii: okladka | tytul | BPM, tonacja, gatunek w rownych kolumnach | pady */
   .loop-card {
-    grid-template-columns: 3.5rem 2fr 1.5fr auto;
+    grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 18rem) auto;
+    padding-inline: var(--space-2);
   }
 
-  .loop-card .tags,
+  .loop-card-cover {
+    grid-row: auto;
+  }
+
+  .loop-card .tags {
+    display: grid;
+    grid-template-columns: 5rem 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
   .loop-card .actions {
-    grid-column: auto;
+    grid-column: 4;
+    grid-row: 1;
   }
 
   .steps {
@@ -1218,7 +1453,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   }
 }
 
-/* desktop (1024px+) - naglowek staje sie sidebarem po lewej jak w figmie */
+/* desktop (1024px+) - naglowek staje sie paskiem bocznym po lewej */
 @media (min-width: 64rem) {
   body {
     display: grid;
