@@ -6,7 +6,7 @@
 <body>
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main class="page">
+    <main id="main" class="page">
         <div class="page-intro">
             <h1><?= $statusCode ?></h1>
             <p><?= htmlspecialchars($message) ?></p>

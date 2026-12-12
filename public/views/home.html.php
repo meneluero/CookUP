@@ -6,7 +6,7 @@
 <body>
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main class="page">
+    <main id="main" class="page">
         <section aria-labelledby="hero-heading" class="hero">
             <p class="eyebrow"><?= $t('home.eyebrow') ?></p>
             <h1 id="hero-heading"><?= $t('home.heading') ?></h1>

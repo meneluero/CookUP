@@ -7,7 +7,7 @@
 <body>
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main class="page">
+    <main id="main" class="page">
         <section aria-labelledby="auth-heading" class="panel auth-card">
             <h1 id="auth-heading"><?= $t($isRegister ? 'auth.register.heading' : 'auth.sign_in.heading') ?></h1>
             <p class="row-note"><?= $t($isRegister ? 'auth.register.lead' : 'auth.sign_in.lead') ?></p>

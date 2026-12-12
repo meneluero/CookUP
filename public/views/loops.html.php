@@ -7,7 +7,7 @@
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
     <!-- teksty komunikatów i token CSRF dla public/js/loops.js -->
-    <main class="page"
+    <main id="main" class="page"
           data-messages="<?= htmlspecialchars(json_encode($messages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?>"
           data-csrf-token="<?= htmlspecialchars($csrfToken) ?>">
         <div class="page-intro">

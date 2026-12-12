@@ -11,6 +11,7 @@ return [
     'date.format' => 'd.m.Y',
 
     // nagłówek, nawigacja i odtwarzacz
+    'header.skip_to_content' => 'Przejdź do treści',
     'header.tagline' => 'Pętle i collaby',
     'header.theme' => 'Ciemny motyw',
     'header.language' => 'Język',
@@ -93,7 +94,6 @@ return [
     'loop.prod' => 'prod.',
     'loop.genre' => 'Gatunek',
     'loop.key' => 'Tonacja',
-    'loop.details' => 'Szczegóły',
     'loop.download' => 'Pobierz {format}',
     'loop.sign_in_to_download' => 'Zaloguj się, żeby pobrać',
     'loop.wav_pro_only' => 'Pobieranie plików WAV jest dostępne w planie Pro.',

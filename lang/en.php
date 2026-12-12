@@ -10,6 +10,7 @@ return [
     'date.format' => 'j M Y',
 
     // nagłówek, nawigacja i odtwarzacz
+    'header.skip_to_content' => 'Skip to content',
     'header.tagline' => 'Loops & collabs',
     'header.theme' => 'Dark theme',
     'header.language' => 'Language',
@@ -92,7 +93,6 @@ return [
     'loop.prod' => 'prod.',
     'loop.genre' => 'Genre',
     'loop.key' => 'Key',
-    'loop.details' => 'Details',
     'loop.download' => 'Download {format}',
     'loop.sign_in_to_download' => 'Sign in to download',
     'loop.wav_pro_only' => 'WAV downloads are available on the Pro plan.',

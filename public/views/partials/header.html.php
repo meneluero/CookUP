@@ -1,6 +1,8 @@
 <header class="site-header">
+    <a href="#main" class="skip-link"><?= $t('header.skip_to_content') ?></a>
+
     <a href="/" class="logo">
-        <strong>CookUP+</strong>
+        <strong>CookUP<span class="logo-plus">+</span></strong>
         <small><?= $t('header.tagline') ?></small>
     </a>
 

@@ -7,7 +7,7 @@
 <body>
     <?php require __DIR__ . '/partials/header.html.php'; ?>
 
-    <main class="page">
+    <main id="main" class="page">
         <section aria-labelledby="profile-heading" class="panel profile-card">
             <div>
                 <h1 id="profile-heading"><?= htmlspecialchars($user->getName()) ?></h1>
