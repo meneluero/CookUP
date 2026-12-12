@@ -392,10 +392,25 @@ Znane ograniczenia:
 <!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->
 
 ## Testy
+Testy jednostkowe w PHPUnit 12 (folder `tests/`, konfiguracja `phpunit.xml`). PHPUnit instaluje `composer install` z sekcji „Uruchomienie”.
 ```bash
 docker compose exec -T php vendor/bin/phpunit
+# czytelna lista testów
+docker compose exec -T php vendor/bin/phpunit --testdox
 ```
-<!-- TODO -->
+Wynik: `OK (38 tests, 862 assertions)`. Test nie przechodzi także przy ostrzeżeniu albo uwadze PHP.
+
+| Plik | Co sprawdza |
+|---|---|
+| `tests/Service/UploadServiceTest.php` | prawdziwy PNG i WAV są przyjmowane pod losową nazwą (32 znaki hex), typ ustala zawartość pliku; odrzucenie: brak pliku, za duży, przerwany upload, skrypt PHP nazwany `.png`, PNG z rozszerzeniem `.gif` lub `.php` |
+| `tests/Repository/LoopFilterTest.php` | filtry listy pętli z adresu: poprawne wartości, wartości graniczne (BPM 40 i 300, wyszukiwanie do 100 znaków), błędy (BPM poza zakresem lub nie liczba, odwrócony zakres, nieznane sortowanie, za długie wyszukiwanie, tablica zamiast tekstu) |
+| `tests/Service/TranslatorTest.php` | parametry `{nazwa}` w PL i EN, brakujący klucz, nieobsługiwany język, domyślny polski; `lang/pl.php` i `lang/en.php` mają te same klucze i te same parametry |
+| `tests/Entity/UserTest.php` | role Starter, Pro, Admin i odrzucenie nieznanej roli |
+| `tests/Entity/LoopTest.php` | format pliku (mp3 / wav) z rozszerzenia, ID nadawane tylko raz, API dostaje tylko publiczne pola pętli |
+
+Testy nie łączą się z bazą ani z pocztą: sprawdzają logikę i walidację w PHP, więc są szybkie i zawsze dają ten sam wynik.
+Reguły w bazie (limit 5 pętli, widoki, kaskady) sprawdzamy ręcznie poleceniami z sekcji [Baza danych](#baza-danych-erd).
+PHPUnit i folder `tests/` nie trafiają do obrazu produkcyjnego (`composer install --no-dev`, `.dockerignore`).
 
 ## Checklista wymagań
 - [ ] Dokumentacja w README.md (ze screenami, opisami, flow aplikacji)

@@ -127,9 +127,10 @@ Obecnie:
   `crontab` kopiowany do `/etc/crontabs/root`; CMD uruchamia `crond` w tle (zadania dziedziczą zmienne kontenera)
   i `php-fpm` jako proces nr 1. Wynik zadań kierujemy do `/proc/1/fd/2` (stdout php-fpm to `/dev/null`).
   Po zmianie `crontab` lub Dockerfile: `docker compose up --build -d`.
-
-Planowane (jeszcze ich nie ma):
-- `tests/` - testy PHPUnit.
+- `tests/` - testy jednostkowe PHPUnit 12 (namespace `App\Tests`, konfiguracja `phpunit.xml`, `failOnWarning` / `failOnRisky`):
+  `UploadService`, `LoopFilter`, `Translator` (też zgodność kluczy i parametrów `lang/`), encje `User` i `Loop`.
+  Bez bazy i poczty (pliki tymczasowe w `sys_get_temp_dir()`). PHPUnit jest w `require-dev`; `tests/` i `phpunit.xml`
+  są w `.dockerignore`, więc nie trafiają do obrazu produkcyjnego.
 
 ## Zasady pracy
 - Rób tylko to, o co poproszono. Nie rozbudowuj ponad zakres. Jeśli coś jest niejasne, wybierz prostszą opcję i to zaznacz.
@@ -156,7 +157,7 @@ Planowane (jeszcze ich nie ma):
   powrót: `docker compose -f compose.production.yaml down` i `docker compose up -d`.
 - Baza (psql): `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
 - Sprawdzenie składni: `docker compose exec -T php php -l ścieżka/do/pliku.php`
-- Testy (jak już będą): `docker compose exec -T php vendor/bin/phpunit`
+- Testy: `docker compose exec -T php vendor/bin/phpunit` (lista testów: `--testdox`)
 - Po zmianie trasy sprawdź poprawny adres i odpowiedź 404 dla nieistniejącego adresu.
 - Przed zakończeniem pokaż `git diff` i podsumuj zmienione pliki.
 
