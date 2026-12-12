@@ -9,3 +9,6 @@ docker/data
 .idea
 .vscode
 *.log
+# testy uruchamiamy lokalnie (PHPUnit nie jest instalowany w obrazie: composer install --no-dev)
+tests
+phpunit.xml
