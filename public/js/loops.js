@@ -85,7 +85,6 @@
             field('bpm').textContent = loop.bpm;
             field('key').textContent = loop.key;
             field('genre').textContent = loop.genre;
-            field('details').href = `/loops/${loop.id}`;
             field('cover').src = loop.cover;
 
             // przycisk Play - odtwarza pętlę w dolnym pasku (public/js/player.js)

@@ -25,7 +25,6 @@ $cardHref = $cardLoop !== null ? '/loops/' . $cardLoop->getId() : '';
             <?php if ($withFavorite): ?>
                 <?php $favoriteLoop = $cardLoop; require __DIR__ . '/favorite-button.html.php'; ?>
             <?php endif; ?>
-            <a class="button" href="<?= $cardHref ?>" data-field="details"><?= $t('loop.details') ?><span class="visually-hidden" data-field="hidden-title"><?= $cardLoop !== null ? ' ' . $cardTitle : '' ?></span></a>
         </div>
     </article>
 </li>
