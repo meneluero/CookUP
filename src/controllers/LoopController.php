@@ -31,6 +31,8 @@ final class LoopController extends AppController
         $this->render('loops', [
             'pageTitle' => $this->t('loops.title') . ' | CookUP+',
             'activeNav' => 'loops',
+            // filtry mają własne pole wyszukiwania, więc nagłówek nie pokazuje drugiego
+            'hasPageSearch' => true,
             'genres' => $this->loopRepository->findGenres(),
             'keys' => $this->loopRepository->findKeys(),
             'minBpm' => Loop::MIN_BPM,

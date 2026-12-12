@@ -15,7 +15,18 @@
             <p><?= $t('loops.lead') ?></p>
         </div>
 
-        <section aria-labelledby="filters-heading" class="panel">
+        <!-- na telefonie filtry są zwinięte, żeby wyniki były od razu widoczne (public/js/toggle.js) -->
+        <button type="button" class="button filters-toggle" data-toggle aria-controls="filters-panel" aria-expanded="false">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/>
+                <circle cx="16" cy="6" r="2"/>
+                <circle cx="10" cy="12" r="2"/>
+                <circle cx="18" cy="18" r="2"/>
+            </svg>
+            <?= $t('loops.filters') ?>
+        </button>
+
+        <section aria-labelledby="filters-heading" class="panel filters-panel" id="filters-panel">
             <h2 id="filters-heading"><?= $t('loops.filters') ?></h2>
             <!-- loops.js po każdej zmianie pobiera listę z /api/loops i zapisuje filtry w adresie strony -->
             <form action="/loops" method="get" class="filters-form" data-loop-filters>
@@ -74,7 +85,8 @@
                             <?= $t('loops.favorites_only') ?>
                         </label>
                     <?php endif; ?>
-                    <button type="submit" class="button button--primary"><?= $t('loops.apply') ?></button>
+                    <?php // z JavaScriptem lista odświeża się sama po każdej zmianie, więc ten przycisk jest tylko dla wersji bez JS ?>
+                    <button type="submit" class="button button--primary filters-submit"><?= $t('loops.apply') ?></button>
                     <button type="reset" class="button"><?= $t('loops.clear') ?></button>
                 </div>
             </form>

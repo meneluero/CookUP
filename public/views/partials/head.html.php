@@ -19,12 +19,16 @@
         document.documentElement.dataset.theme = hasSavedTheme
             ? savedTheme
             : (systemPrefersDark ? 'dark' : 'light');
+
+        // znak dla CSS, że działa JavaScript - dopiero wtedy menu i filtry mogą być zwinięte (public/js/toggle.js)
+        document.documentElement.classList.add('js');
     })();
 </script>
 <!-- czcionka pobierana od razu, razem z CSS, żeby tekst nie "przeskakiwał" po załadowaniu -->
 <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/theme.js" defer></script>
+<script src="/js/toggle.js" defer></script>
 <script src="/js/forms.js" defer></script>
 <script src="/js/player.js" defer></script>
 <!-- skrypty tylko dla tej strony - kontroler podaje je w 'scripts' -->

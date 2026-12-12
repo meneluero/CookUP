@@ -40,7 +40,10 @@
         <section aria-labelledby="loops-heading">
             <h2 id="loops-heading"><?= $t($isPublic ? 'profile.loops' : 'profile.my_loops', ['count' => count($loops)]) ?></h2>
             <?php if (!$isPublic && $loopLimit !== null): ?>
-                <p class="row-note"><?= $t('loop.limit_usage', ['used' => count($loops), 'limit' => $loopLimit]) ?></p>
+                <p class="loop-limit">
+                    <?php $limitUsed = count($loops); $limitTotal = $loopLimit; require __DIR__ . '/partials/limit-pads.html.php'; ?>
+                    <span class="row-note"><?= $t('loop.limit_usage', ['used' => count($loops), 'limit' => $loopLimit]) ?></span>
+                </p>
             <?php endif; ?>
 
             <?php if ($loops === []): ?>
@@ -71,7 +74,7 @@
             <section aria-labelledby="collabs-heading">
                 <h2 id="collabs-heading"><?= $t('profile.collabs') ?></h2>
 
-                <table class="compare-table">
+                <table class="data-table">
                     <caption><?= $t('profile.incoming') ?></caption>
                     <thead>
                         <tr>
@@ -100,7 +103,7 @@
                     </tbody>
                 </table>
 
-                <table class="compare-table">
+                <table class="data-table">
                     <caption><?= $t('profile.sent') ?></caption>
                     <thead>
                         <tr>

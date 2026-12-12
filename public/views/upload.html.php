@@ -12,13 +12,17 @@
             <p><?= $t('upload.lead') ?></p>
         </div>
 
-        <?php if ($limitReached): ?>
-            <p class="notice notice--error" role="alert">
-                <?= $t('upload.limit_reached', ['limit' => $loopLimit]) ?>
-                <a href="/pricing"><?= $t('pricing.cta.upgrade') ?></a>
-            </p>
-        <?php elseif ($usedLoops !== null): ?>
-            <p class="notice"><?= $t('loop.limit_usage', ['used' => $usedLoops, 'limit' => $loopLimit]) ?></p>
+        <?php // licznik tylko dla Startera; po wykorzystaniu limitu zamiast formularza propozycja przejścia na Pro ?>
+        <?php if ($usedLoops !== null): ?>
+            <div class="notice loop-limit">
+                <?php $limitUsed = $usedLoops; $limitTotal = $loopLimit; require __DIR__ . '/partials/limit-pads.html.php'; ?>
+                <?php if ($limitReached): ?>
+                    <p><?= $t('upload.limit_reached', ['limit' => $loopLimit]) ?></p>
+                    <a href="/pricing" class="button button--primary"><?= $t('pricing.cta.upgrade') ?></a>
+                <?php else: ?>
+                    <p><?= $t('loop.limit_usage', ['used' => $usedLoops, 'limit' => $loopLimit]) ?></p>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
 
         <?php if ($errors !== []): ?>
