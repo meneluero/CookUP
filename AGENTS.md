@@ -59,15 +59,17 @@ Obecnie:
   W sesji trzymamy tylko `user_id`, `user_name` i `csrf_token`. Roli nie trzymamy w sesji - zawsze czytamy ją z bazy.
 - `AppController` - wspólne metody: `isPost()`, `redirect()` (303), `requireLogin()`, `requireUser()`,
   `requireRole()` (zła rola = 403), `requireCsrfToken()`, `forbidden()`, `destroySession()`,
-  `isPostTooLarge()` (formularz z plikami większy niż post_max_size), `t()` (tekst z `lang/`), `language()` (język żądania). `render()` dodaje do każdego widoku
-  `csrfToken`, `currentUserName`, `lang`, `dateFormat`, `currentUrl` i funkcję `$t('klucz', [parametry])` (wynik już po `htmlspecialchars()`).
+  `isPostTooLarge()` (formularz z plikami większy niż post_max_size), `t()` (tekst z `lang/`), `language()` (język żądania),
+  `safeBackUrl()` (adres powrotu tylko w serwisie, ochrona przed open redirect) i `loginUrl()` (`/login?back=bieżący adres`). `render()` dodaje do każdego widoku
+  `csrfToken`, `currentUserName`, `lang`, `dateFormat`, `currentUrl`, `loginUrl` i funkcję `$t('klucz', [parametry])` (wynik już po `htmlspecialchars()`).
 - `ApiController` - baza kontrolerów `/api/...`: `json()`, `jsonError()` (`{"error": tekst z lang/}`), `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
   przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
   więc te same `requireUser()` / `requireCsrfToken()` działają w API.
 - `LoopApiController` - `GET /api/loops` (filtry z query, `LoopFilter`, zła wartość = 400) oraz
   `POST` / `DELETE /api/loops/{id}/favorite` (ulubione).
 - `SecurityController` - rejestracja, logowanie i wylogowanie (POST + CSRF). Chronione akcje
-  zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`).
+  zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`). Gość trafia na `/login?back=...`
+  (ukryte pole `back` w formularzu), po zalogowaniu wraca pod ten adres (przez `safeBackUrl()`, domyślnie `/profile`).
   Po 5 nieudanych logowaniach w 15 minut blokada (429); próby zapisuje `FailedLoginRepository` (tabela `failed_logins`, bez haseł).
   Rejestracja nie zdradza, czy e-mail jest zajęty (to samo przekierowanie co nowe konto).
   Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
@@ -83,13 +85,14 @@ Obecnie:
   `users.language`) i powrót pod adres z pola `back` (tylko ścieżka w serwisie, inaczej `/`).
   Rejestracja zapisuje język strony w koncie. Gatunki, tonacje i nazwy planów to dane - nie tłumaczymy ich.
 - `LoopController` - lista (`/loops`), szczegóły, upload (`/loops/new`: limit Startera w PHP, zapis pętli
-  i plików w transakcji) i pobieranie (`/loops/{id}/download`: Starter tylko MP3 i własne pliki).
+  i plików w transakcji, potem `/loops/{id}?uploaded=1` z komunikatem tylko dla autora) i pobieranie
+  (`/loops/{id}/download`: Starter tylko MP3 i własne pliki). Reklama Pro na `/loops` tylko dla gościa i Startera.
   Na stronie pętli autor widzi wszystkie collaby, pozostali tylko zaakceptowane.
 - `CollabController` - `/loops/{id}/collab`: wysłanie collabu (nie do własnej pętli, jeden oczekujący na osobę,
   plik przez `UploadService` do `public/uploads/collabs`, zapis w transakcji).
 - `CollabApiController` - `PATCH /api/collabs/{id}` z `{"status": "accepted"|"rejected"}`: decyzja autora pętli
-  (403 dla innych, 422 gdy już oceniony). Przyciski obsługuje `loops.js`.
-- `ProfileController` - `/profile` (własny: pętle i limit, ulubione, collaby przychodzące i wysłane, zapis/wypisanie
+  (403 dla innych, 422 gdy już oceniony). Przyciski obsługuje `loops.js` (przed odrzuceniem pyta `confirm()`).
+- `ProfileController` - `/profile` (własny: pętle i limit, ulubione, collaby przychodzące z liczbą „Do oceny” i wysłane, zapis/wypisanie
   z newslettera przez `POST /profile/newsletter` z `newsletter=1|0`) oraz `/users/{id}`
   (publiczny, widzi go gość: nazwa, rola, pętle, bez e-maila). Oba używają widoku `profile.html.php` (`isPublic`).
   Nazwa producenta na karcie pętli i autor collabu to linki do `/users/{id}` (API `/api/loops` podaje `userId`).
@@ -121,7 +124,7 @@ Obecnie:
 - `public/js/` - czysty JS ładowany z `defer` w `partials/head.html.php` (bez `onclick` w HTML,
   bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `toggle.js` (zwijane menu i filtry na mniejszych ekranach:
   przycisk `data-toggle` + `aria-controls`; zwijanie tylko przy klasie `js` na `<html>`), `player.js` (dolny odtwarzacz: przyciski `data-play`
-  dla pętli i collabów ze stanem Play/Pauza, kształt dźwięku `data-waveform` liczony w przeglądarce z pliku, Spacja = Play/Pauza,
+  dla pętli i collabów ze stanem Play/Pauza, kształt dźwięku `data-waveform` liczony w przeglądarce z pliku (duży na stronie pętli z `data-waveform-seek`: kliknięcie przewija i włącza pętlę), Spacja = Play/Pauza,
   utwór i pozycja w sessionStorage między stronami; `loops.js` po odświeżeniu listy wysyła zdarzenie `loops-rendered`), `forms.js` (`data-match` dla powtórzenia
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,

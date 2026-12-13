@@ -26,7 +26,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 
 ## Funkcje
 - Przeglądanie, wyszukiwanie i filtrowanie pętli (gatunek, BPM, tonacja, sortowanie) bez przeładowania strony (Fetch API).
-- Odsłuchiwanie pętli i collabów w odtwarzaczu na dolnym pasku (przycisk „Odtwórz”, w czasie grania „Pauza”). Odtwarzacz ma własne sterowanie: kształt dźwięku liczony w przeglądarce z pliku (bez zapisu w bazie), który służy też do przewijania, czas i skrót Spacja. Zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
+- Odsłuchiwanie pętli i collabów w odtwarzaczu na dolnym pasku (przycisk „Odtwórz”, w czasie grania „Pauza”). Odtwarzacz ma własne sterowanie: kształt dźwięku liczony w przeglądarce z pliku (bez zapisu w bazie), który służy też do przewijania, czas i skrót Spacja. Na stronie pętli kliknięcie w duży kształt dźwięku przewija w to miejsce, a jeśli pętla nie gra, włącza ją od tego miejsca. Zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
 - Wgrywanie pętli: plik audio (MP3/WAV) i okładka (JPG/PNG/WEBP). Pliki są zapisywane na serwerze, a w bazie przechowywany jest tylko URL.
 - Pobieranie pętli i dodawanie ich do ulubionych.
 - Collab: użytkownik wysyła swoją wersję pętli, a właściciel ją akceptuje albo odrzuca. Zaakceptowane collaby są widoczne pod pętlą.
@@ -86,7 +86,7 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 2. `public/js/loops.js` po każdej zmianie filtra wysyła `fetch('/api/loops?genre=Trap&bpm_min=120')` i zapisuje filtry w adresie strony (`/loops?genre=Trap`).
 3. `LoopApiController::index()` sprawdza parametry (`LoopFilter`, zła wartość = 400), `LoopRepository::findByFilter()` wykonuje `SELECT ... WHERE` z parametrami (prepared statement).
 4. Odpowiedź `{"data": [...]}` - JavaScript buduje karty przez `textContent` (bez `innerHTML`) i pokazuje stan: ładowanie, liczba wyników, brak wyników, błąd z serwera albo brak sieci.
-5. Serduszko „Ulubiona” wysyła `POST` (dodaj) albo `DELETE` (usuń) na `/api/loops/{id}/favorite` z tokenem CSRF w nagłówku `X-CSRF-Token`.
+5. Serduszko „Ulubiona” wysyła `POST` (dodaj) albo `DELETE` (usuń) na `/api/loops/{id}/favorite` z tokenem CSRF w nagłówku `X-CSRF-Token`. Gdy sesja wygasła (401), skrypt przenosi na `/login?back=...`, a po zalogowaniu wraca na listę z tymi samymi filtrami.
 
 ## Routing / endpointy
 | Metoda | Ścieżka | Dostęp | Opis |
@@ -99,7 +99,7 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 | GET, POST | `/loops/{id}/collab` | zalogowany, nie autor pętli | wysłanie collabu (plik audio + wiadomość); do własnej pętli 403, drugi oczekujący 409 |
 | GET | `/pricing` | wszyscy | plany, przycisk zależy od roli |
 | POST | `/pricing/upgrade` | Starter | zmiana roli na Pro, bez płatności |
-| GET, POST | `/login` | gość | logowanie |
+| GET, POST | `/login` | gość | logowanie; `?back=/ścieżka` - po zalogowaniu powrót pod ten adres (tylko w serwisie, inaczej `/profile`) |
 | GET, POST | `/register` | gość | rejestracja |
 | POST | `/logout` | zalogowany | wylogowanie |
 | POST | `/language` | wszyscy | zmiana języka (`lang=pl` albo `en`, token CSRF): ciasteczko `lang` i powrót na tę samą stronę; zalogowanemu zapisuje też język w koncie (w nim idzie newsletter) |
@@ -110,12 +110,12 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 | POST | `/admin/users/{id}/role` | Admin | zmiana roli (400 dla nieznanej roli) |
 | POST | `/admin/users/{id}/delete` | Admin | usunięcie konta |
 | POST | `/admin/loops/{id}/delete` | Admin | usunięcie pętli |
-| GET | `/api/loops` | wszyscy | JSON z listą pętli; filtry: `genre`, `bpm_min`, `bpm_max` (40-300), `key`, `q`, `sort` (`latest`, `bpm_asc`, `bpm_desc`, `title`), `favorites=1` (tylko zalogowany) |
+| GET | `/api/loops` | wszyscy | JSON z listą pętli (z formatem pliku `mp3` / `wav`); filtry: `genre`, `bpm_min`, `bpm_max` (40-300), `key`, `q`, `sort` (`latest`, `bpm_asc`, `bpm_desc`, `title`), `favorites=1` (tylko zalogowany) |
 | POST | `/api/loops/{id}/favorite` | zalogowany | dodanie do ulubionych: 201, albo 200 gdy pętla już była w ulubionych |
 | DELETE | `/api/loops/{id}/favorite` | zalogowany | usunięcie z ulubionych: 204 bez treści |
 | PATCH | `/api/collabs/{id}` | autor pętli | decyzja o collabie: JSON `{"status": "accepted"}` albo `"rejected"`, odpowiedź 200 |
 
-- Uprawnienia sprawdza serwer na początku każdej akcji. Gość na stronie dla zalogowanych trafia na `/login` (303), a zalogowany bez wymaganej roli dostaje **403**.
+- Uprawnienia sprawdza serwer na początku każdej akcji. Gość na stronie dla zalogowanych trafia na `/login?back=adres` (303) i po zalogowaniu wraca na tę stronę, a zalogowany bez wymaganej roli dostaje **403**. Adres powrotu musi być ścieżką w serwisie (`//evil.com` czy `https://...` dają `/profile`), więc nie ma open redirect.
 - API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra albo niepoprawny JSON, **401** brak logowania, **403** zły token CSRF albo collab cudzej pętli, **404** nieistniejąca pętla albo collab (albo pętli nie ma w ulubionych), **422** zły status albo collab już oceniony.
 - Rola jest czytana z bazy przy każdym żądaniu, więc zmiana roli w panelu admina działa od razu.
 - Każdy formularz POST wymaga tokenu CSRF (bez niego 403). `{id}` przyjmuje tylko cyfry, a nieistniejące id daje 404.
