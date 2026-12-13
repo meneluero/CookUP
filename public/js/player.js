@@ -250,14 +250,44 @@
         showProgress();
     });
 
-    // kliknięcie w kształt dźwięku przewija w to miejsce (na iPhonie suwak nie reaguje na samo stuknięcie)
-    seekArea.addEventListener('click', (event) => {
-        const area = seekArea.getBoundingClientRect();
+    // miejsce kliknięcia w kształcie dźwięku jako ułamek długości pliku (0-1)
+    function clickRatio(element, event) {
+        const area = element.getBoundingClientRect();
 
-        if (Number.isFinite(audio.duration) && area.width > 0) {
-            audio.currentTime = ((event.clientX - area.left) / area.width) * audio.duration;
+        return area.width > 0 ? Math.min(Math.max((event.clientX - area.left) / area.width, 0), 1) : 0;
+    }
+
+    function seekToRatio(ratio) {
+        if (Number.isFinite(audio.duration)) {
+            audio.currentTime = ratio * audio.duration;
             showProgress();
         }
+    }
+
+    // kliknięcie w kształt dźwięku przewija w to miejsce (na iPhonie suwak nie reaguje na samo stuknięcie)
+    seekArea.addEventListener('click', (event) => seekToRatio(clickRatio(seekArea, event)));
+
+    // duży kształt dźwięku na stronie pętli działa jak pasek postępu: przewija i włącza tę pętlę od tego miejsca.
+    // To tylko skrót dla myszy i dotyku (aria-hidden) - z klawiatury są Play i suwak w dolnym pasku.
+    document.querySelectorAll('[data-waveform-seek]').forEach((wave) => {
+        wave.addEventListener('click', (event) => {
+            const ratio = clickRatio(wave, event);
+
+            if (audio.getAttribute('src') === wave.dataset.waveform) {
+                seekToRatio(ratio);
+                audio.play().catch(() => {});
+                return;
+            }
+
+            // w pasku jest inny utwór: przycisk Play tej pętli ładuje plik, a przewijamy, gdy znana jest jego długość
+            // (sprawdzamy plik, bo po błędzie ładowania zdarzenie może przyjść dopiero dla innego utworu)
+            audio.addEventListener('loadedmetadata', () => {
+                if (audio.getAttribute('src') === wave.dataset.waveform) {
+                    seekToRatio(ratio);
+                }
+            }, { once: true });
+            document.querySelector(`[data-play="${CSS.escape(wave.dataset.waveform)}"]`)?.click();
+        });
     });
 
     // Spacja = Play/Pauza, gdy nic nie ma fokusu albo fokus jest na suwaku (zostaje tam po kliknięciu w kształt dźwięku).
