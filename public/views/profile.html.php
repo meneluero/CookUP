@@ -73,6 +73,9 @@
 
             <section aria-labelledby="collabs-heading">
                 <h2 id="collabs-heading"><?= $t('profile.collabs') ?></h2>
+                <?php if ($pendingCount > 0): ?>
+                    <p class="to-review"><?= $t('profile.to_review', ['count' => $pendingCount]) ?></p>
+                <?php endif; ?>
 
                 <table class="data-table">
                     <caption><?= $t('profile.incoming') ?></caption>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Collab;
 use App\Entity\User;
 use App\Repository\CollabRepository;
 use App\Repository\LoopFilter;
@@ -23,6 +24,7 @@ final class ProfileController extends AppController
     public function index(): void
     {
         $user = $this->requireUser($this->userRepository);
+        $incomingCollabs = $this->collabRepository->findIncoming($user->getId());
 
         $this->render('profile', [
             'pageTitle' => $user->getName() . ' | CookUP+',
@@ -35,7 +37,9 @@ final class ProfileController extends AppController
             // pusty filtr + id użytkownika = wszystkie jego ulubione (JOIN z favorites)
             'favorites' => $this->loopRepository->findByFilter(new LoopFilter(), $user->getId()),
             // ekran "Collab - przychodzące i wysłane" z README
-            'incomingCollabs' => $this->collabRepository->findIncoming($user->getId()),
+            'incomingCollabs' => $incomingCollabs,
+            // collaby do moich pętli, które czekają na moją decyzję ("Do oceny: n")
+            'pendingCount' => count(array_filter($incomingCollabs, static fn (Collab $collab): bool => $collab->isPending())),
             'sentCollabs' => $this->collabRepository->findSent($user->getId()),
             'deletedAuthor' => $this->t('collab.deleted_author'),
         ]);
