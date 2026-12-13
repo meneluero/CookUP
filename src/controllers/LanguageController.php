@@ -38,18 +38,7 @@ final class LanguageController extends AppController
             'samesite' => 'Lax',
         ]);
 
+        // safeBackUrl() z AppController - tylko adresy w naszym serwisie (ochrona przed open redirect)
         $this->redirect($this->safeBackUrl((string) ($_POST['back'] ?? '/')));
-    }
-
-    // tylko adres na naszej stronie: "/loops?genre=Trap" tak, "//obca.pl" albo "https://obca.pl" nie
-    // (inaczej formularz dałoby się użyć do przekierowania ofiary na obcą stronę - open redirect)
-    private function safeBackUrl(string $url): string
-    {
-        $isLocal = str_starts_with($url, '/')
-            && !str_starts_with($url, '//')
-            && !str_contains($url, '\\')
-            && !preg_match('/[\x00-\x1F]/', $url);
-
-        return $isLocal ? $url : '/';
     }
 }

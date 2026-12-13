@@ -31,7 +31,7 @@ final class SecurityController extends AppController
     public function login(): void
     {
         if ($this->currentUserId() !== null) {
-            $this->redirect('/profile');
+            $this->redirect($this->backAfterLogin());
         }
 
         if (!$this->isPost()) {
@@ -87,7 +87,14 @@ final class SecurityController extends AppController
         $_SESSION['user_name'] = $user->getName();
         $_SESSION['logged_in_at'] = time();
 
-        $this->redirect('/profile');
+        $this->redirect($this->backAfterLogin());
+    }
+
+    // dokąd po zalogowaniu: strona, z której przyszedł użytkownik (?back= w linku, potem ukryte pole formularza),
+    // a bez niej albo przy obcym adresie - profil
+    private function backAfterLogin(): string
+    {
+        return $this->safeBackUrl((string) ($_POST['back'] ?? $_GET['back'] ?? ''), '/profile');
     }
 
     public function register(): void
@@ -184,6 +191,7 @@ final class SecurityController extends AppController
             'notice' => null,
             'form' => [],
             'minPasswordLength' => self::MIN_PASSWORD_LENGTH,
+            'back' => $this->backAfterLogin(),
             // ten sam tekst pokazuje przeglądarka (public/js/forms.js) i serwer
             'passwordMismatchError' => $this->t('auth.error.password_mismatch'),
         ]);

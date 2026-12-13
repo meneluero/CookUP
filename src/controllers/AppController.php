@@ -39,14 +39,15 @@ abstract class AppController
         }
 
         // dane wspólne dla każdego widoku: token CSRF (formularz wylogowania w nagłówku), imię zalogowanego,
-        // język (<html lang>, przełącznik PL/EN), bieżący adres (powrót po zmianie języka)
-        // i $t('klucz') - przetłumaczony tekst, od razu zabezpieczony przez htmlspecialchars()
+        // język (<html lang>, przełącznik PL/EN), bieżący adres (powrót po zmianie języka), link "Zaloguj się"
+        // z powrotem na tę stronę i $t('klucz') - przetłumaczony tekst, od razu zabezpieczony przez htmlspecialchars()
         $variables += [
             'csrfToken' => $this->csrfToken(),
             'currentUserName' => $_SESSION['user_name'] ?? null,
             'lang' => $this->language(),
             'dateFormat' => self::$translator->get('date.format'),
             'currentUrl' => (string) ($_SERVER['REQUEST_URI'] ?? '/'),
+            'loginUrl' => $this->loginUrl(),
             't' => static fn (string $key, array $params = []): string => htmlspecialchars(self::$translator->get($key, $params)),
         ];
 
@@ -114,10 +115,33 @@ abstract class AppController
         return $userId;
     }
 
-    // niezalogowany na stronie HTML trafia na logowanie (ApiController odpowiada zamiast tego 401)
+    // niezalogowany na stronie HTML trafia na logowanie, a po nim wraca na stronę, którą chciał otworzyć
+    // (tylko GET - wysłanego formularza nie da się powtórzyć przekierowaniem). ApiController odpowiada zamiast tego 401.
     protected function unauthorized(): never
     {
-        $this->redirect('/login');
+        $this->redirect($this->isPost() ? '/login' : $this->loginUrl());
+    }
+
+    // logowanie z powrotem na bieżącą stronę; z samego logowania i rejestracji nie ma po co wracać
+    protected function loginUrl(): string
+    {
+        $url = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+
+        return in_array(parse_url($url, PHP_URL_PATH), ['/login', '/register'], true)
+            ? '/login'
+            : '/login?back=' . rawurlencode($url);
+    }
+
+    // tylko adres na naszej stronie: "/loops?genre=Trap" tak, "//obca.pl" albo "https://obca.pl" nie
+    // (inaczej formularz dałoby się użyć do przekierowania ofiary na obcą stronę - open redirect)
+    protected function safeBackUrl(string $url, string $fallback = '/'): string
+    {
+        $isLocal = str_starts_with($url, '/')
+            && !str_starts_with($url, '//')
+            && !str_contains($url, '\\')
+            && !preg_match('/[\x00-\x1F]/', $url);
+
+        return $isLocal ? $url : $fallback;
     }
 
     // zalogowany użytkownik pobrany z bazy - rola jest zawsze aktualna, nie z sesji

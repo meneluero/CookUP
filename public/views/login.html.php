@@ -33,6 +33,10 @@
 
             <form action="<?= $isRegister ? '/register' : '/login' ?>" method="post" class="auth-form">
                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">
+                <?php if (!$isRegister): ?>
+                    <?php // po zalogowaniu powrót na stronę, z której przyszedł użytkownik (sprawdzony adres z SecurityController) ?>
+                    <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
+                <?php endif; ?>
 
                 <?php if ($isRegister): ?>
                     <div class="field">

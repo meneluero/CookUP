@@ -51,7 +51,7 @@
                     <button type="submit" class="button"><?= $t('header.log_out') ?></button>
                 </form>
             <?php else: ?>
-                <a href="/login" class="button button--primary"><?= $t('auth.sign_in') ?></a>
+                <a href="<?= htmlspecialchars($loginUrl) ?>" class="button button--primary"><?= $t('auth.sign_in') ?></a>
                 <a href="/register" class="button"><?= $t('auth.register') ?></a>
             <?php endif; ?>
         </div>
