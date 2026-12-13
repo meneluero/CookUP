@@ -110,16 +110,19 @@ Obecnie:
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
   Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
   `partials/loop-card.html.php` - karta pętli dla list z PHP (strona główna, profil) i dla `<template>` na `/loops`
-  (z `$cardLoop = null` dane wstawia `loops.js`); `partials/play-button.html.php` - przycisk Play;
-  `partials/player.html.php` - dolny odtwarzacz (natywny `<audio controls>`);
+  (z `$cardLoop = null` dane wstawia `loops.js`); `partials/play-button.html.php` - przycisk Play (pętla albo collab:
+  `$playCollab`), ikony Play/Pauza w `partials/play-icons.html.php`;
+  `partials/player.html.php` - dolny odtwarzacz (własne sterowanie: Play/Pauza, kształt dźwięku z suwakiem przewijania, czas;
+  bez JS zwykłe `<audio controls>` w `<noscript>` na stronie pętli i collabu);
   `partials/limit-pads.html.php` - limit Startera jako 5 padów (profil i upload).
 - `public/css/style.css` - jeden wspólny arkusz, zmienne w `:root`, podejście mobile first.
   Wygląd „Sampler”: czarna/biała baza, fiolet tylko jako mała „dioda” (aktywne, wybrane, fokus), czcionka Archivo
   z `public/fonts` (OFL). Kierunek projektu: `PRODUCT.md` i `.impeccable/surfaces/`.
 - `public/js/` - czysty JS ładowany z `defer` w `partials/head.html.php` (bez `onclick` w HTML,
   bez `innerHTML` z danymi użytkownika): `theme.js` (motyw), `toggle.js` (zwijane menu i filtry na mniejszych ekranach:
-  przycisk `data-toggle` + `aria-controls`; zwijanie tylko przy klasie `js` na `<html>`), `player.js` (dolny odtwarzacz: przyciski `data-play`,
-  utwór i pozycja w sessionStorage między stronami), `forms.js` (`data-match` dla powtórzenia
+  przycisk `data-toggle` + `aria-controls`; zwijanie tylko przy klasie `js` na `<html>`), `player.js` (dolny odtwarzacz: przyciski `data-play`
+  dla pętli i collabów ze stanem Play/Pauza, kształt dźwięku `data-waveform` liczony w przeglądarce z pliku, Spacja = Play/Pauza,
+  utwór i pozycja w sessionStorage między stronami; `loops.js` po odświeżeniu listy wysyła zdarzenie `loops-rendered`), `forms.js` (`data-match` dla powtórzenia
   hasła, `data-confirm` przed usuwaniem; teksty komunikatów podaje PHP w atrybutach `data-`).
   Skrypt tylko dla jednej strony kontroler podaje w `'scripts'`, np. `loops.js` (Fetch: lista pętli z `/api/loops`,
   przycisk ulubionych z `partials/favorite-button.html.php`, decyzja o collabach przez PATCH; teksty w `<main data-messages>`).

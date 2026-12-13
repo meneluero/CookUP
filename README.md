@@ -26,7 +26,7 @@ CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzen
 
 ## Funkcje
 - Przeglądanie, wyszukiwanie i filtrowanie pętli (gatunek, BPM, tonacja, sortowanie) bez przeładowania strony (Fetch API).
-- Odsłuchiwanie pętli w odtwarzaczu na dolnym pasku (przycisk „Odtwórz” na każdej karcie pętli). Odtwarzacz zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
+- Odsłuchiwanie pętli i collabów w odtwarzaczu na dolnym pasku (przycisk „Odtwórz”, w czasie grania „Pauza”). Odtwarzacz ma własne sterowanie: kształt dźwięku liczony w przeglądarce z pliku (bez zapisu w bazie), który służy też do przewijania, czas i skrót Spacja. Zapamiętuje utwór i pozycję między stronami; po przejściu na inną stronę wznawia się jednym kliknięciem, bo przeglądarki nie pozwalają samodzielnie włączać dźwięku.
 - Wgrywanie pętli: plik audio (MP3/WAV) i okładka (JPG/PNG/WEBP). Pliki są zapisywane na serwerze, a w bazie przechowywany jest tylko URL.
 - Pobieranie pętli i dodawanie ich do ulubionych.
 - Collab: użytkownik wysyła swoją wersję pętli, a właściciel ją akceptuje albo odrzuca. Zaakceptowane collaby są widoczne pod pętlą.
