@@ -1,13 +1,17 @@
 <?php
-// Przycisk "Play": public/js/player.js odtwarza pętlę w dolnym pasku (data-play = adres pliku audio).
-// $playLoop = null daje pusty wzór do <template> - dane wstawia wtedy public/js/loops.js.
+// Przycisk "Play": public/js/player.js odtwarza w dolnym pasku plik z data-play, a w czasie grania zmienia napis na "Pauza".
+// $playLoop - pętla; $playLoop = null daje pusty wzór do <template> (dane wstawia wtedy public/js/loops.js).
+// $playCollab - opcjonalnie collab tej pętli: gra plik collabu, a w pasku jest "Collab: autor" (wymaga $deletedAuthor).
 $playLoop ??= null;
+$playCollab ??= null;
+$playAuthor = $playCollab === null ? null : ($playCollab->getAuthorName() ?? $deletedAuthor);
 ?>
-<button type="button" class="button button--primary play-button"
-        data-play="<?= htmlspecialchars((string) $playLoop?->getAudioPath()) ?>"
+<button type="button" class="button play-button"
+        data-play="<?= htmlspecialchars((string) ($playCollab ?? $playLoop)?->getAudioPath()) ?>"
         data-play-title="<?= htmlspecialchars((string) $playLoop?->getTitle()) ?>"
-        data-play-producer="<?= htmlspecialchars((string) $playLoop?->getProducer()) ?>"
+        data-play-producer="<?= $playAuthor === null ? htmlspecialchars((string) $playLoop?->getProducer()) : $t('player.collab_by', ['name' => $playAuthor]) ?>"
         data-play-cover="<?= htmlspecialchars((string) $playLoop?->getCoverPath()) ?>">
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
-    <span class="button-label"><?= $t('player.play') ?></span><span class="visually-hidden" data-field="hidden-title"><?= $playLoop !== null ? ' ' . htmlspecialchars($playLoop->getTitle()) : '' ?></span>
+    <?php require __DIR__ . '/play-icons.html.php'; ?>
+    <span class="button-label"><?= $t('player.play') ?></span><span class="visually-hidden" data-field="hidden-title"><?php if ($playAuthor !== null): ?> <?= $t('collab.hidden_from', ['name' => $playAuthor]) ?><?php elseif ($playLoop !== null): ?> <?= htmlspecialchars($playLoop->getTitle()) ?><?php endif; ?></span>
 </button>
+<?php $playCollab = null; // zmienne zostają w widoku - kolejny przycisk ma znowu grać pętlę, nie collab ?>

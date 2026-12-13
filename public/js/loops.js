@@ -123,6 +123,8 @@
                 const payload = await request(`/api/loops?${query}`, { signal: current.signal });
 
                 list.replaceChildren(...payload.data.map(createCard));
+                // player.js zaznacza wtedy przycisk pętli, która właśnie gra
+                document.dispatchEvent(new Event('loops-rendered'));
                 showStatus(payload.data.length === 0
                     ? messages.empty
                     : messages.count.replace('{count}', payload.data.length));
