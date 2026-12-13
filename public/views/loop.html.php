@@ -34,6 +34,9 @@
                     <p><?= htmlspecialchars($loop->getDescription()) ?></p>
                 <?php endif; ?>
 
+                <?php // kształt dźwięku rysuje public/js/player.js z pliku pętli; gdy ta pętla gra, pokazuje postęp ?>
+                <div class="waveform waveform--large" data-waveform="<?= htmlspecialchars($loop->getAudioPath()) ?>" aria-hidden="true"></div>
+
                 <div class="actions">
                     <?php $playLoop = $loop; require __DIR__ . '/partials/play-button.html.php'; ?>
 
@@ -98,9 +101,12 @@
                                 <?php if ($collab->getMessage() !== null): ?>
                                     <p class="row-meta"><?= htmlspecialchars($collab->getMessage()) ?></p>
                                 <?php endif; ?>
-                                <audio controls preload="none" src="<?= htmlspecialchars($collab->getAudioPath()) ?>">
-                                    <a href="<?= htmlspecialchars($collab->getAudioPath()) ?>"><?= $t('collab.listen', ['name' => $authorName]) ?></a>
-                                </audio>
+                                <?php $playLoop = $loop; $playCollab = $collab; require __DIR__ . '/partials/play-button.html.php'; ?>
+                                <noscript>
+                                    <audio controls preload="none" src="<?= htmlspecialchars($collab->getAudioPath()) ?>">
+                                        <a href="<?= htmlspecialchars($collab->getAudioPath()) ?>"><?= $t('collab.listen', ['name' => $authorName]) ?></a>
+                                    </audio>
+                                </noscript>
                             </div>
                             <?php if ($isOwner && $collab->isPending()): ?>
                                 <!-- decyzja przez PATCH /api/collabs/{id} (loops.js); serwer i tak sprawdza, czy to autor pętli -->

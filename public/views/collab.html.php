@@ -17,9 +17,15 @@
             </p>
         </div>
 
-        <audio controls preload="metadata" src="<?= htmlspecialchars($loop->getAudioPath()) ?>" class="loop-audio">
-            <a href="<?= htmlspecialchars($loop->getAudioPath()) ?>"><?= $t('collab.send.listen', ['title' => $loop->getTitle()]) ?></a>
-        </audio>
+        <?php // pętlę słychać w dolnym pasku (public/js/player.js); bez JavaScriptu zostaje zwykły odtwarzacz ?>
+        <p>
+            <?php $playLoop = $loop; require __DIR__ . '/partials/play-button.html.php'; ?>
+        </p>
+        <noscript>
+            <audio controls preload="metadata" src="<?= htmlspecialchars($loop->getAudioPath()) ?>" class="loop-audio">
+                <a href="<?= htmlspecialchars($loop->getAudioPath()) ?>"><?= $t('collab.send.listen', ['title' => $loop->getTitle()]) ?></a>
+            </audio>
+        </noscript>
 
         <?php if ($errors !== []): ?>
             <div class="notice notice--error" role="alert">
