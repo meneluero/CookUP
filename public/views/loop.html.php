@@ -18,6 +18,10 @@
             </ol>
         </nav>
 
+        <?php if ($uploadedNotice !== null): ?>
+            <p role="status" class="notice"><?= htmlspecialchars($uploadedNotice) ?></p>
+        <?php endif; ?>
+
         <article class="loop-detail">
             <img src="<?= htmlspecialchars($loop->getCoverPath()) ?>" alt="<?= $t('loop.cover_alt', ['title' => $loop->getTitle()]) ?>" width="300" height="300" class="loop-cover">
 
@@ -34,8 +38,8 @@
                     <p><?= htmlspecialchars($loop->getDescription()) ?></p>
                 <?php endif; ?>
 
-                <?php // kształt dźwięku rysuje public/js/player.js z pliku pętli; gdy ta pętla gra, pokazuje postęp ?>
-                <div class="waveform waveform--large" data-waveform="<?= htmlspecialchars($loop->getAudioPath()) ?>" aria-hidden="true"></div>
+                <?php // kształt dźwięku rysuje public/js/player.js z pliku pętli; gdy ta pętla gra, pokazuje postęp, a kliknięcie przewija ?>
+                <div class="waveform waveform--large" data-waveform="<?= htmlspecialchars($loop->getAudioPath()) ?>" data-waveform-seek aria-hidden="true"></div>
 
                 <div class="actions">
                     <?php $playLoop = $loop; require __DIR__ . '/partials/play-button.html.php'; ?>
@@ -44,7 +48,7 @@
                     <?php if ($downloadState === 'allowed'): ?>
                         <a href="/loops/<?= $loop->getId() ?>/download" class="button"><?= $t('loop.download', ['format' => strtoupper($loop->getAudioFormat())]) ?></a>
                     <?php elseif ($downloadState === 'sign-in'): ?>
-                        <a href="/login" class="button"><?= $t('loop.sign_in_to_download') ?></a>
+                        <a href="<?= htmlspecialchars($loginUrl) ?>" class="button"><?= $t('loop.sign_in_to_download') ?></a>
                     <?php endif; ?>
 
                     <?php $favoriteLoop = $loop; require __DIR__ . '/partials/favorite-button.html.php'; ?>
@@ -77,7 +81,7 @@
             <?php elseif ($collabState === 'send'): ?>
                 <a href="/loops/<?= $loop->getId() ?>/collab" class="button button--primary"><?= $t('collab.send.button') ?></a>
             <?php else: ?>
-                <a href="/login" class="button"><?= $t('collab.sign_in_to_send') ?></a>
+                <a href="<?= htmlspecialchars($loginUrl) ?>" class="button"><?= $t('collab.sign_in_to_send') ?></a>
             <?php endif; ?>
 
             <?php if ($collabs === []): ?>

@@ -44,6 +44,11 @@
 
         const payload = await response.json().catch(() => null);
 
+        // gość (albo wygasła sesja) dostaje 401 - prowadzimy do logowania, a po nim z powrotem na tę stronę z tymi samymi filtrami
+        if (response.status === 401) {
+            location.assign(`/login?back=${encodeURIComponent(location.pathname + location.search)}`);
+        }
+
         // dla fetch() odpowiedź 404 czy 500 też jest "udana", dlatego sprawdzamy response.ok
         if (!response.ok || payload === null) {
             throw new Error(payload?.error ?? messages.genericError);
@@ -85,6 +90,7 @@
             field('bpm').textContent = loop.bpm;
             field('key').textContent = loop.key;
             field('genre').textContent = loop.genre;
+            field('format').textContent = loop.format.toUpperCase();
             field('cover').src = loop.cover;
 
             // przycisk Play - odtwarza pętlę w dolnym pasku (public/js/player.js)
@@ -217,6 +223,12 @@
         }
 
         const status = button.dataset.collabReview;
+
+        // odrzucenia nie da się cofnąć (serwer zmienia tylko oczekujący collab), więc najpierw pytamy
+        if (status === 'rejected' && !window.confirm(messages.confirmReject)) {
+            return;
+        }
+
         row.setAttribute('aria-busy', 'true');
 
         try {

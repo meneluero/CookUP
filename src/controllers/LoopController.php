@@ -28,6 +28,9 @@ final class LoopController extends AppController
     // sama strona z filtrami - listę pętli pobiera public/js/loops.js z /api/loops
     public function index(): void
     {
+        $userId = $this->currentUserId();
+        $user = $userId === null ? null : $this->userRepository->find($userId);
+
         $this->render('loops', [
             'pageTitle' => $this->t('loops.title') . ' | CookUP+',
             'activeNav' => 'loops',
@@ -37,7 +40,9 @@ final class LoopController extends AppController
             'keys' => $this->loopRepository->findKeys(),
             'minBpm' => Loop::MIN_BPM,
             'maxBpm' => Loop::MAX_BPM,
-            'isSignedIn' => $this->currentUserId() !== null,
+            'isSignedIn' => $userId !== null,
+            // reklama planu Pro tylko dla tych, którzy mogą na niego przejść (gość i Starter)
+            'showProPromo' => $user === null || $user->isStarter(),
             'messages' => $this->scriptMessages(),
             'scripts' => ['/js/loops.js'],
         ]);
@@ -78,6 +83,8 @@ final class LoopController extends AppController
                 default => 'send',
             },
             'notice' => ($_GET['collab'] ?? '') === 'sent' ? $this->t('collab.notice.sent') : null,
+            // po wgraniu (przekierowanie z ?uploaded=1); widzi to tylko autor, a nie każdy z takim linkiem
+            'uploadedNotice' => $isOwner && isset($_GET['uploaded']) ? $this->t('loop.notice.uploaded') : null,
             'messages' => $this->scriptMessages(),
             'scripts' => ['/js/loops.js'],
         ]);
@@ -172,7 +179,7 @@ final class LoopController extends AppController
             return;
         }
 
-        $this->redirect('/loops/' . $loop->getId());
+        $this->redirect('/loops/' . $loop->getId() . '?uploaded=1');
     }
 
     // GET /loops/{id}/download - plik jako załącznik, uprawnienia sprawdza serwer
@@ -277,6 +284,7 @@ final class LoopController extends AppController
             'accepted' => $this->t('collab.status.accepted'),
             'rejected' => $this->t('collab.status.rejected'),
             'reviewed' => $this->t('collab.notice.reviewed'),
+            'confirmReject' => $this->t('collab.confirm_reject'),
             'networkError' => $this->t('error.network'),
             'genericError' => $this->t('error.generic'),
         ];

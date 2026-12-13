@@ -53,6 +53,7 @@ final class LoopTest extends TestCase
             'key' => 'Eb major',
             'audio' => '/uploads/audio/a.mp3',
             'cover' => '/uploads/covers/c.png',
+            'format' => 'mp3',
             'createdAt' => '2026-12-05T10:00:00+00:00',
         ], self::loop(5)->jsonSerialize());
     }

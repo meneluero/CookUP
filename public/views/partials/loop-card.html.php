@@ -19,6 +19,7 @@ $cardHref = $cardLoop !== null ? '/loops/' . $cardLoop->getId() : '';
             <li><span data-field="bpm"><?= $cardLoop?->getBpm() ?></span> BPM</li>
             <li data-field="key"><?= htmlspecialchars((string) $cardLoop?->getMusicalKey()) ?></li>
             <li data-field="genre"><?= htmlspecialchars((string) $cardLoop?->getGenre()) ?></li>
+            <li data-field="format"><?= strtoupper((string) $cardLoop?->getAudioFormat()) ?></li>
         </ul>
         <div class="actions">
             <?php $playLoop = $cardLoop; require __DIR__ . '/play-button.html.php'; ?>

@@ -139,6 +139,8 @@ final class Loop implements JsonSerializable
             // adresy plików dla karty na /loops (okładka i przycisk Play) - odsłuch i okładki są publiczne
             'audio' => $this->audioPath,
             'cover' => $this->coverPath,
+            // mp3 albo wav - znaczek na karcie (Starter pobiera tylko MP3)
+            'format' => $this->getAudioFormat(),
             'createdAt' => $this->createdAt?->format(DateTimeInterface::ATOM),
         ];
     }

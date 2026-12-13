@@ -104,11 +104,13 @@
             <?php $cardLoop = null; $withFavorite = true; require __DIR__ . '/partials/loop-card.html.php'; ?>
         </template>
 
-        <aside aria-labelledby="pro-heading" class="panel promo">
-            <h2 id="pro-heading"><?= $t('loops.pro.title') ?></h2>
-            <p><?= $t('loops.pro.text') ?></p>
-            <a href="/pricing" class="button button--primary"><?= $t('loops.pro.cta') ?></a>
-        </aside>
+        <?php if ($showProPromo): ?>
+            <aside aria-labelledby="pro-heading" class="panel promo">
+                <h2 id="pro-heading"><?= $t('loops.pro.title') ?></h2>
+                <p><?= $t('loops.pro.text') ?></p>
+                <a href="/pricing" class="button button--primary"><?= $t('loops.pro.cta') ?></a>
+            </aside>
+        <?php endif; ?>
     </main>
 
     <?php require __DIR__ . '/partials/player.html.php'; ?>
