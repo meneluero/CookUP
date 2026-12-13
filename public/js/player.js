@@ -72,6 +72,8 @@
             waves.set(src, fetch(src)
                 .then((response) => {
                     if (!response.ok || Number(response.headers.get('Content-Length')) > maxWaveBytes) {
+                        // przerywamy pobieranie, żeby za duży plik nie ściągał się na darmo
+                        response.body?.cancel();
                         throw new Error('waveform unavailable');
                     }
 
@@ -287,6 +289,8 @@
     audio.addEventListener('seeked', showProgress);
 
     audio.addEventListener('error', () => {
+        // nie każda przeglądarka sama zatrzymuje odtwarzacz po błędzie pliku - bez tego przycisk dalej pokazywałby "Pauza"
+        audio.pause();
         info.setAttribute('aria-live', 'polite');
         producer.textContent = texts.error;
         syncButtons();
