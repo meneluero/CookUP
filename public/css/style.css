@@ -116,6 +116,8 @@ html[data-theme="dark"] {
 html {
   background: var(--color-bg);
   scrollbar-color: var(--color-border-strong) var(--color-bg);
+  /* element zaznaczony klawiszem Tab nie chowa sie pod dolnym odtwarzaczem (na telefonie ma ok. 9rem) */
+  scroll-padding-bottom: 10rem;
 }
 
 /* kolumna na cala wysokosc ekranu: na krotkiej stronie tresc sie rozciaga, a odtwarzacz zostaje na dole */
@@ -298,6 +300,7 @@ select {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pad);
   font: inherit;
+  line-height: 1.375; /* input tak samo wysoki jak select (2.5rem), wiec pola w jednym rzedzie sa rowne */
   color: var(--color-text);
   caret-color: var(--color-accent);
   background: var(--color-field);
@@ -920,8 +923,11 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   font-weight: 600;
 }
 
+/* odstep w pionie daje co najmniej 24px wysokosci do klikniecia (WCAG 2.2, 2.5.8) */
 .loop-card h3 a,
 .row-card h3 a {
+  display: inline-block;
+  padding-block: 0.1875rem;
   color: var(--color-text);
   text-decoration: none;
 }
@@ -1611,7 +1617,7 @@ html:not(.js) .waveform {
 
   /* filtry w kilku kolumnach, gatunki na cala szerokosc */
   .filters-form {
-    grid-template-columns: 2fr 1.5fr 1fr 1fr;
+    grid-template-columns: 2fr 1.5fr 1.2fr 1fr;
     align-items: end;
   }
 
