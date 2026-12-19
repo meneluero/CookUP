@@ -20,9 +20,9 @@ const DEMO_PASSWORD = 'demo1234';
 $repository = new UserRepository(new Database());
 
 $accounts = [
-    ['name' => 'Demo Starter', 'email' => 'starter@cookup.test', 'role' => User::ROLE_STARTER],
-    ['name' => 'Demo Pro', 'email' => 'pro@cookup.test', 'role' => User::ROLE_PRO],
-    ['name' => 'Demo Admin', 'email' => 'admin@cookup.test', 'role' => User::ROLE_ADMIN],
+    ['name' => 'Nocna Taśma', 'email' => 'starter@cookup.test', 'role' => User::ROLE_STARTER],
+    ['name' => 'Piwnica 808', 'email' => 'pro@cookup.test', 'role' => User::ROLE_PRO],
+    ['name' => 'Admin CookUP+', 'email' => 'admin@cookup.test', 'role' => User::ROLE_ADMIN],
 ];
 
 foreach ($accounts as $account) {
