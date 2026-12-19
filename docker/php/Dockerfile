@@ -44,12 +44,10 @@ RUN sed -i 's/\r$//' /etc/crontabs/root
 
 COPY . .
 
-# Obraz produkcyjny ma w sobie biblioteki (vendor/ nie ma w Gicie) i foldery na pliki użytkowników, których
-# właścicielem jest PHP - nowy wolumen przejmuje te uprawnienia. Podfoldery tworzymy od razu, bo założone
-# przez skrypt uruchomiony jako root (np. seed-loops.php) blokowałyby upload. Lokalnie /app przykrywa katalog projektu.
-RUN composer install --no-dev --no-interaction --optimize-autoloader \
-    && mkdir -p public/uploads/audio public/uploads/covers public/uploads/collabs \
-    && chown -R www-data:www-data public/uploads
+# Obraz produkcyjny ma w sobie biblioteki (vendor/ nie ma w Gicie). Lokalnie /app przykrywa katalog projektu.
+RUN composer install --no-dev --no-interaction --optimize-autoloader
 
+# Foldery na pliki użytkowników zakładamy przy starcie, a nie przy budowaniu: public/uploads jest wolumenem albo
+# katalogiem projektu (na Linuksie po git clone bez praw zapisu dla PHP) i upload kończyłby się błędem 500.
 # crond działa w tle (zadania dostają zmienne kontenera, np. DB_*), a php-fpm zostaje głównym procesem kontenera
-CMD ["sh", "-c", "crond -b; exec php-fpm"]
+CMD ["sh", "-c", "mkdir -p public/uploads/audio public/uploads/covers public/uploads/collabs; chown -R www-data:www-data public/uploads; crond -b; exec php-fpm"]
