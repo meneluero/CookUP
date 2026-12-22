@@ -102,10 +102,14 @@ Obecnie:
 - `docker/db/init.sql` - schemat bazy, wykonywany automatycznie przy pierwszym starcie z pustym wolumenem.
   Zawiera funkcję `user_loop_count()`, wyzwalacz `loops_starter_limit` (limit 5 pętli Startera), widoki `loop_details`
   i `collab_details`, indeks częściowy `collabs_one_pending_idx` i tabelę `newsletter_sends`. `collabs.user_id` ma `ON DELETE SET NULL`, reszta FK `CASCADE`.
-  Tam też trafi eksport bazy do `.sql`.
+  Cały folder `docker/db` jest montowany jako skrypty startowe bazy, więc nie wkładamy tam eksportu.
+- `database/cookup.sql` - eksport: schemat + dane demo (import i ponowny eksport: README). Po zmianie schematu albo seedów
+  zrób go od nowa z czystej bazy (tylko konta demo, puste `failed_logins` i `newsletter_sends`).
 - `scripts/seed-users.php` - konta demo (starter, pro, admin; hasło w README). Uruchamiamy przed `seed-loops.php`.
-- `scripts/seed-loops.php` - 5 przykładowych pętli (4 Startera, 1 Pro) z wygenerowanym WAV i okładką PNG
-  oraz 3 collaby (zaakceptowany i oczekujący od Pro, oczekujący od Startera).
+- `scripts/seed-loops.php` - 8 pętli (4 Startera, 4 Pro; MP3 i WAV), 4 collaby (zaakceptowany, 2 oczekujące, odrzucony) i ulubione.
+  Gotowe pliki są w `scripts/demo/{audio,covers,collabs}` (własna synteza i grafiki); skrypt zawsze kopiuje brakujące do `public/uploads`
+  pod stałymi nazwami `demo-*` (te same ścieżki ma `database/cookup.sql`), a wpisy dodaje tylko do pustej tabeli `loops`.
+- `docs/screenshots/` - zrzuty ekranu i raport Lighthouse do README.
 - `scripts/send-newsletter.php` - newsletter (pętle z 7 dni, maks. 10) do zapisanych, w języku konta. Wpis w `newsletter_sends`
   i wysyłka w jednej transakcji: błąd poczty cofa wpis, ponowne uruchomienie dosyła brakujące, bez duplikatów.
   Uruchamia go cron (`docker/php/crontab`, poniedziałek 8:00 UTC); wynik w `docker compose logs php`.
@@ -132,9 +136,9 @@ Obecnie:
 - `docker/` - Dockerfile dla nginx, php i bazy. nginx: `app.conf` (wspólne reguły: PHP wykonuje tylko `index.php`),
   `nginx.conf` lokalnie (HTTP przekierowuje na HTTPS, certyfikat self-signed tworzony przy budowaniu obrazu),
   `production.conf` za Caddy (HTTP, prawdziwe IP z `X-Forwarded-For`); obraz ma kopię `public/` (na produkcji bez montowania).
-  `.dockerignore`: `.env`, `.git`, `vendor`, `public/uploads` nie trafiają do obrazów. php: `composer install --no-dev`
-  i foldery `public/uploads/*` należące do www-data w obrazie (lokalnie przykrywa je katalog projektu), `php.ini-production` + `cookup.ini`,
-  `crontab` kopiowany do `/etc/crontabs/root`; CMD uruchamia `crond` w tle (zadania dziedziczą zmienne kontenera)
+  `.dockerignore`: `.env`, `.git`, `vendor`, `public/uploads` nie trafiają do obrazów. php: `composer install --no-dev`,
+  `php.ini-production` + `cookup.ini`, `crontab` kopiowany do `/etc/crontabs/root`; CMD tworzy foldery `public/uploads/*` i oddaje je www-data
+  (przy starcie, bo katalog projektu lub wolumen przykrywa te z obrazu), uruchamia `crond` w tle (zadania dziedziczą zmienne kontenera)
   i `php-fpm` jako proces nr 1. Wynik zadań kierujemy do `/proc/1/fd/2` (stdout php-fpm to `/dev/null`).
   Po zmianie `crontab` lub Dockerfile: `docker compose up --build -d`.
 - `tests/` - testy jednostkowe PHPUnit 12 (namespace `App\Tests`, konfiguracja `phpunit.xml`, `failOnWarning` / `failOnRisky`):

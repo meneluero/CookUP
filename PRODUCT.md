@@ -80,9 +80,7 @@ Sukces to:
 
 - **Dane demo:**
   - `scripts/seed-users.php`: konta starter, pro i admin.
-  - `scripts/seed-loops.php`: 5 pętli z wygenerowanymi plikami WAV i okładkami PNG oraz 3 collaby.
-
-  Dane demo zostaną odświeżone podczas przebudowy wyglądu.
+  - `scripts/seed-loops.php`: 8 pętli, 4 collaby i ulubione; własne audio i okładki w `scripts/demo/`.
 - **Czego nie ma:** prawdziwych opinii, statystyk, liczby użytkowników ani logotypów partnerów. Nie wymyślamy ich.
 
 ## Product Principles
