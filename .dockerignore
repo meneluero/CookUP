@@ -12,3 +12,6 @@ docker/data
 # testy uruchamiamy lokalnie (PHPUnit nie jest instalowany w obrazie: composer install --no-dev)
 tests
 phpunit.xml
+# zrzuty ekranu do README i eksport bazy - niepotrzebne w działającej aplikacji
+docs
+database
