@@ -2,6 +2,8 @@
 
 Projekt zaliczeniowy na przedmiot WDPAI.
 
+Autor: Wiktor Kościółek ([meneluero](https://github.com/meneluero))
+
 CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzenia utworów. Jeden użytkownik wrzuca pętlę (np. melodię), inni ją pobierają, dorabiają swoją część (np. perkusję) i odsyłają ją jako collab. Aplikacja umożliwia ciągłe odtwarzanie muzyki podczas przeglądania bazy, łatwe filtrowanie i wgrywanie plików. Ma dwa poziomy kont, automatyczny newsletter, pełną responsywność, tryb ciemny/jasny oraz interfejs po polsku i angielsku.
 
 ## Spis treści
@@ -56,14 +58,45 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 9. Panel admina
 10. Strony błędów (403, 404)
 
-<!-- TODO: dodać zrzuty ekranu (desktop i mobile) -->
+Zrzuty pokazują działającą aplikację z danymi demo (kliknięcie otwiera pełny rozmiar).
+
+### Desktop (1280 px)
+| Strona główna, tryb ciemny | Lista pętli z filtrami, gra „Szkło” |
+|---|---|
+| ![Strona główna z listą najnowszych pętli, tryb ciemny](docs/screenshots/desktop-home.png) | ![Lista pętli z filtrami i dolnym odtwarzaczem, tryb ciemny](docs/screenshots/desktop-loops.png) |
+
+| Szczegóły pętli z zaakceptowanym collabem, tryb jasny | Profil Startera z limitem 4 z 5 |
+|---|---|
+| ![Strona pętli „Ostatni tramwaj” z kształtem dźwięku i collabem, tryb jasny](docs/screenshots/desktop-petla.png) | ![Profil Startera z limitem pętli i listą własnych pętli, tryb ciemny](docs/screenshots/desktop-profil.png) |
+
+| Panel admina, tryb jasny |
+|---|
+| ![Panel admina: zmiana ról, usuwanie kont i pętli, tryb jasny](docs/screenshots/desktop-admin.png) |
+
+### Telefon (390 px)
+| Strona główna | Rozwinięte filtry | Szczegóły pętli | Upload pętli | Wysłanie collabu |
+|---|---|---|---|---|
+| ![Strona główna na telefonie, tryb jasny](docs/screenshots/mobile-home.png) | ![Lista pętli na telefonie z rozwiniętymi filtrami, tryb ciemny](docs/screenshots/mobile-loops-filtry.png) | ![Strona pętli na telefonie, gra pętla, tryb ciemny](docs/screenshots/mobile-petla.png) | ![Formularz uploadu na telefonie z limitem Startera, tryb jasny](docs/screenshots/mobile-upload.png) | ![Formularz collabu na telefonie, tryb ciemny](docs/screenshots/mobile-collab.png) |
 
 ## Flow aplikacji
-<!-- TODO: opisać główne ścieżki, np.:
-1. Gość -> rejestracja -> logowanie
-2. Użytkownik -> upload pętli -> pętla widoczna na liście
-3. Inny użytkownik -> Request Collab -> właściciel akceptuje -> collab widoczny pod pętlą
--->
+Główna ścieżka - od pętli do wspólnej wersji:
+
+```mermaid
+flowchart LR
+    A[Producent A<br>wgrywa pętlę] --> B[Pętla na liście<br>/loops]
+    B --> C[Producent B słucha,<br>pobiera i dogrywa swoją część]
+    C --> D[Wysyła collab<br>/loops/id/collab]
+    D --> E{Producent A<br>ocenia}
+    E -- Zaakceptuj --> F[Collab słychać<br>pod pętlą, widzą go wszyscy]
+    E -- Odrzuć --> G[Collab widzi<br>tylko autor pętli i nadawca]
+```
+
+1. **Gość zakłada konto.** Przegląda i odsłuchuje pętle bez logowania. Gdy chce pobrać pętlę, polubić ją albo wysłać collab, trafia na logowanie i po nim wraca na tę samą stronę. Rejestracja (`/register`) tworzy konto Starter i wysyła mail powitalny.
+2. **Starter wgrywa pętlę.** `/loops/new` → formularz z plikiem audio i okładką → serwer sprawdza dane i pliki → strona nowej pętli z potwierdzeniem. Po piątej pętli formularz znika, a strona proponuje plan Pro.
+3. **Inny producent szuka pętli.** `/loops` → filtry (gatunek, BPM, tonacja) odświeżają listę bez przeładowania → odsłuch w dolnym pasku → strona pętli → pobranie pliku.
+4. **Collab.** Producent wysyła swoją wersję z wiadomością. Autor pętli widzi na profilu „Do oceny”, odsłuchuje collab na stronie pętli i klika „Zaakceptuj” albo „Odrzuć”.
+5. **Przejście na Pro.** `/pricing` → „Przejdź na Pro” → znika limit pętli i można pobierać WAV.
+6. **Admin** (`/admin`) zmienia role, usuwa konta i pętle razem z plikami.
 
 ## Technologie
 - PHP 8.3 (obiektowo, własne MVC i router)
@@ -76,7 +109,7 @@ Przejście na Pro odbywa się przyciskiem „Przejdź na Pro” na stronie Cenni
 1. Nginx przekazuje każde żądanie do `public/index.php` (front controller).
 2. W `index.php` są zarejestrowane trasy, np. `$routing->get('/loops/{id}', LoopController::class, 'show')`.
 3. `Routing::dispatch()` zamienia każdą trasę na wyrażenie regularne (`{id}` pasuje tylko do cyfr), dopasowuje adres, tworzy kontroler i wywołuje jego metodę z parametrem, np. `show(1)`.
-4. Kontroler pobiera dane (docelowo z repozytoriów PostgreSQL) i wywołuje `render()`.
+4. Kontroler pobiera dane z repozytorium (zapytanie SQL do PostgreSQL, wynik jako encje) i wywołuje `render()`.
 5. `AppController::render()` przekazuje dane do widoku. Widoki korzystają ze wspólnych fragmentów (nagłówek, nawigacja, odtwarzacz).
 6. Gdy żadna trasa nie pasuje, wyświetlany jest widok 404 z kodem odpowiedzi 404.
 7. Adresy `/api/...` obsługują kontrolery dziedziczące po `ApiController`: zamiast widoku HTML zwracają JSON z kodem HTTP.
@@ -190,7 +223,7 @@ Akcje na referencjach:
 | Obiekt | Co robi | Gdzie go używamy |
 |---|---|---|
 | Widok `loop_details` | pętla razem z nazwą autora (`JOIN users`) | `LoopRepository` czyta listy i szczegóły pętli z widoku zamiast z tabeli |
-| Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 / 5 loops used”) |
+| Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 z 5” na profilu) |
 | Wyzwalacz `loops_starter_limit` (`BEFORE INSERT ON loops`) | Starter może mieć najwyżej 5 pętli; blokuje wiersz autora (`FOR UPDATE`), więc dwa równoległe uploady nie obejdą limitu | każdy `INSERT INTO loops`, także z pominięciem aplikacji (PHP sprawdza limit wcześniej, z czytelnym komunikatem) |
 | Widok `collab_details` | collab z nazwą autora oraz tytułem i właścicielem pętli (`JOIN loops`, `LEFT JOIN users` - autor może być usunięty) | `CollabRepository`: collaby na stronie pętli, przychodzące i wysłane na profilu, sprawdzenie autora pętli przy decyzji |
 | Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`) i wysłanie collabu (`CollabController::send()`); przy błędzie baza się cofa, a zapisane pliki są kasowane. Newsletter: wpis w `newsletter_sends` i wysyłka maila - błąd poczty cofa wpis |
@@ -202,7 +235,20 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SEL
 
 
 Schemat bazy: `docker/db/init.sql` - PostgreSQL wykonuje go automatycznie przy pierwszym starcie z pustym wolumenem.
-Eksport bazy do pliku .sql: <!-- TODO -->
+
+### Eksport i import (`database/cookup.sql`)
+Plik zawiera cały schemat (tabele, widoki, funkcje, wyzwalacz, indeksy) i dane demo: 3 konta, 8 pętli, 4 collaby i ulubione. Nie ma w nim danych prawdziwych osób.
+
+Import. Działa na pustej bazie i na już używanej, ale **zastępuje tabele aplikacji, więc obecne dane znikną**:
+```bash
+docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/cookup.sql
+# w bazie są tylko ścieżki do plików - ten skrypt dokłada audio i okładki demo do public/uploads
+docker compose exec php php scripts/seed-loops.php
+```
+Ponowny eksport (`sed` usuwa linie `\restrict`, których nie zna starszy `psql` i pgAdmin):
+```bash
+docker compose exec -T db sh -c 'pg_dump --clean --if-exists --no-owner --no-privileges --column-inserts -U "$POSTGRES_USER" "$POSTGRES_DB"' | sed -E '/^\\(un)?restrict /d' > database/cookup.sql
+```
 
 ## Uruchomienie
 ```bash
@@ -211,18 +257,32 @@ docker compose up --build -d
 docker compose exec php composer install
 # konta demo, po jednym dla każdej roli (uruchomienie drugi raz niczego nie dubluje)
 docker compose exec php php scripts/seed-users.php
-# przykładowe pętle i collaby z wygenerowanymi plikami WAV i okładkami (potrzebują kont demo, też bez dublowania)
+# przykładowe pętle, collaby i ulubione razem z plikami ze scripts/demo (potrzebują kont demo, też bez dublowania)
 docker compose exec php php scripts/seed-loops.php
 ```
+
+### Zmienne środowiskowe (`.env`)
+Plik `.env` nie trafia do repozytorium. Wzór z bezpiecznymi wartościami jest w `.env.example`.
+
+| Zmienna | Do czego służy |
+|---|---|
+| `APP_PORT` | port HTTP, który przekierowuje na https://localhost (domyślnie 8080) |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | nazwa bazy, użytkownik i hasło (używają ich kontenery `db` i `php`) |
+| `POSTGRES_PORT` | port bazy na komputerze, np. dla DBeavera (5433) |
+| `MAILPIT_PORT` | podgląd wysłanych maili (8025) |
+| `PGADMIN_CONTAINER_NAME`, `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `PGADMIN_PORT` | pgAdmin do pracy lokalnej (5050) |
+| `DOMAIN` | tylko produkcja: domena, dla której Caddy pobiera certyfikat HTTPS |
 
 ### Konta demo
 Hasło do wszystkich kont: `demo1234`
 
 | Rola | E-mail | Co można pokazać |
 |---|---|---|
-| Starter | `starter@cookup.test` | ma 4 pętle: jeden upload przejdzie (5/5), kolejny zablokuje limit; cudzego WAV nie pobierze (403); przy pętli „Tokyo Rain” czeka collab od Pro do akceptacji; Upgrade na Pro; wejście na `/admin` kończy się 403 |
-| Pro | `pro@cookup.test` | plan Pro oznaczony jako obecny, pobieranie WAV, upload bez limitu; przy jego pętli czeka collab od Startera |
-| Admin | `admin@cookup.test` | panel admina (link na profilu): zmiana ról, usuwanie kont i pętli |
+| Starter („Nocna Taśma”) | `starter@cookup.test` | ma 4 pętle: jeden upload przejdzie (5/5), kolejny zablokuje limit; cudzą pętlę MP3 („Most o północy”) pobierze, a cudzego WAV („Szkło”) nie (403); przy pętli „Blok 12” czeka collab do oceny; Upgrade na Pro; wejście na `/admin` kończy się 403 |
+| Pro („Piwnica 808”) | `pro@cookup.test` | plan Pro oznaczony jako obecny, pobieranie WAV („Blok 12”), upload bez limitu; przy jego pętli „Szkło” czeka collab do oceny |
+| Admin („Admin CookUP+”) | `admin@cookup.test` | panel admina (link na profilu): zmiana ról, usuwanie kont i pętli |
+
+Muzyka i okładki w `scripts/demo/` powstały na potrzeby projektu (dźwięk z syntezy w kodzie, grafiki SVG) - nie ma tam cudzych nagrań ani zdjęć.
 
 Podgląd tabeli w bazie:
 ```bash
@@ -389,7 +449,31 @@ Znane ograniczenia:
 - Konta demo mają jawne hasło `demo1234` - na publicznym serwerze po prezentacji trzeba je usunąć albo zmienić im hasła.
 
 ## Dostępność (WCAG)
-<!-- TODO: wstawić raport (np. Lighthouse / WAVE) -->
+Cel: WCAG 2.1 na poziomie AA, dodatkowo automatyczne reguły z WCAG 2.2 AA. Badanie z 22.12.2026, przeglądarka Microsoft Edge, aplikacja z danymi demo.
+
+| Narzędzie | Zakres | Wynik |
+|---|---|---|
+| Lighthouse 13.9.1 (Accessibility) | 9 ekranów: strona główna, lista pętli, szczegóły pętli, rejestracja, cennik, upload, profil, panel admina, collab | **100/100** na każdym |
+| axe-core 4.14.1 (WCAG 2.1 A/AA, 2.2 AA i dobre praktyki) | 100 widoków: gość, Starter, Pro i Admin, tryb jasny i ciemny, 1280 i 390 px, także strona 404, pusta lista, błędy formularza i grający odtwarzacz | **0 naruszeń** |
+| Klawiatura (Tab, przejście sterowane skryptem) | 933 kroki na wszystkich ekranach, 1280 i 390 px | każdy element ma widoczną ramkę i nie chowa się pod odtwarzaczem |
+| Wąski ekran 320 px | wszystkie ekrany | bez przewijania w bok |
+
+![Raport Lighthouse dla listy pętli: Accessibility 100](docs/screenshots/lighthouse.png)
+
+Co znalazło badanie i jak zostało poprawione:
+
+| Problem | Kryterium | Poprawka (`public/css/style.css`) |
+|---|---|---|
+| Tytuły pętli na listach miały 17 px wysokości | 2.5.8 Rozmiar celu (WCAG 2.2) | większe pole kliknięcia, co najmniej 24 px |
+| Element zaznaczony klawiszem Tab chował się całkiem albo częściowo pod dolnym odtwarzaczem (83 miejsca) | 2.4.11 Widoczność fokusu (WCAG 2.2) | `scroll-padding-bottom`, przeglądarka przewija stronę nad odtwarzacz |
+
+Co jeszcze pomaga w dostępności:
+- link „Przejdź do treści”, jeden `<h1>` na stronie, nagłówki i sekcje w logicznej kolejności, język strony w `<html lang>`;
+- etykieta przy każdym polu, błędy formularzy z `role="alert"`, wyniki filtrowania i potwierdzenia z `role="status"`;
+- przyciski z samą ikoną mają tekst dla czytnika, a stan (gra, ulubiona, status collabu) nie jest pokazany samym kolorem;
+- `prefers-reduced-motion` wyłącza animacje, `prefers-color-scheme` ustawia motyw przy pierwszej wizycie.
+
+Ograniczenia badania: narzędzia automatyczne wykrywają tylko część problemów. Aplikacja nie była testowana z czytnikiem ekranu. Axe nie potrafił sam ocenić kontrastu tekstu przewiniętego pod dolny odtwarzacz.
 
 ## Testy
 Testy jednostkowe w PHPUnit 12 (folder `tests/`, konfiguracja `phpunit.xml`). PHPUnit instaluje `composer install` z sekcji „Uruchomienie”.
@@ -398,7 +482,7 @@ docker compose exec -T php vendor/bin/phpunit
 # czytelna lista testów
 docker compose exec -T php vendor/bin/phpunit --testdox
 ```
-Wynik: `OK (38 tests, 862 assertions)`. Test nie przechodzi także przy ostrzeżeniu albo uwadze PHP.
+Wynik: `OK (38 tests, 853 assertions)`. Test nie przechodzi także przy ostrzeżeniu albo uwadze PHP.
 
 | Plik | Co sprawdza |
 |---|---|
@@ -413,39 +497,39 @@ Reguły w bazie (limit 5 pętli, widoki, kaskady) sprawdzamy ręcznie poleceniam
 PHPUnit i folder `tests/` nie trafiają do obrazu produkcyjnego (`composer install --no-dev`, `.dockerignore`).
 
 ## Checklista wymagań
-- [ ] Dokumentacja w README.md (ze screenami, opisami, flow aplikacji)
-- [ ] Docker
-- [ ] Architektura aplikacji MVC
-- [ ] Routing: regex pattern, path parameter (id), query param
-- [ ] Kod napisany obiektowo (część backendowa)
-- [ ] Diagram ERD w README.md (Mermaid)
-- [ ] Git (systematyka commitów, całość zmergowana do main)
-- [ ] Realizacja tematu
-- [ ] HTML
-- [ ] PostgreSQL
-- [ ] Złożoność bazy danych
-- [ ] Eksport bazy do pliku .sql
-- [ ] PHP
-- [ ] JavaScript
-- [ ] Fetch API (AJAX)
-- [ ] Design
-- [ ] Responsywność
-- [ ] Tryb dark/light (data-theme na `<html>`, zapis w localStorage, prefers-color-scheme, skrypt anty-FOUC w `<head>`)
-- [ ] Zgodność z WCAG (raport w README.md)
-- [ ] Logowanie
-- [ ] Sesja użytkownika
-- [ ] Uprawnienia użytkowników
-- [ ] Role użytkowników (co najmniej dwie)
-- [ ] Wylogowywanie
-- [ ] Widoki, wyzwalacze, funkcje, transakcje
-- [ ] Akcje na referencjach
-- [ ] Bezpieczeństwo (security bingo)
-- [ ] Brak replikacji kodu
-- [ ] Czystość i przejrzystość kodu
-- [ ] Tłumaczenia (PL, EN)
-- [ ] Unit testy
-- [ ] CRON
-- [ ] PHPMailer
-- [ ] Upload zdjęć (plik na serwerze, w bazie tylko URL)
-- [ ] Zmienne w .env
-- [ ] Deploy
+- [x] Dokumentacja w README.md (ze screenami, opisami, flow aplikacji)
+- [x] Docker
+- [x] Architektura aplikacji MVC
+- [x] Routing: regex pattern, path parameter (id), query param
+- [x] Kod napisany obiektowo (część backendowa)
+- [x] Diagram ERD w README.md (Mermaid)
+- [x] Git (systematyka commitów, całość zmergowana do main)
+- [x] Realizacja tematu
+- [x] HTML
+- [x] PostgreSQL
+- [x] Złożoność bazy danych
+- [x] Eksport bazy do pliku .sql
+- [x] PHP
+- [x] JavaScript
+- [x] Fetch API (AJAX)
+- [x] Design
+- [x] Responsywność
+- [x] Tryb dark/light (data-theme na `<html>`, zapis w localStorage, prefers-color-scheme, skrypt anty-FOUC w `<head>`)
+- [x] Zgodność z WCAG (raport w README.md)
+- [x] Logowanie
+- [x] Sesja użytkownika
+- [x] Uprawnienia użytkowników
+- [x] Role użytkowników (co najmniej dwie)
+- [x] Wylogowywanie
+- [x] Widoki, wyzwalacze, funkcje, transakcje
+- [x] Akcje na referencjach
+- [x] Bezpieczeństwo (security bingo)
+- [x] Brak replikacji kodu
+- [x] Czystość i przejrzystość kodu
+- [x] Tłumaczenia (PL, EN)
+- [x] Unit testy
+- [x] CRON
+- [x] PHPMailer
+- [x] Upload zdjęć (plik na serwerze, w bazie tylko URL)
+- [x] Zmienne w .env
+- [ ] Deploy: konfiguracja produkcyjna gotowa i sprawdzona na własnym komputerze, bez publicznego adresu ([opis](#deploy))
