@@ -55,11 +55,11 @@ final class Routing
         ];
     }
 
-	/* 
-	Funkcja dzieli ścieżkę na fragmenty. Zwykłe fragmenty pozostawia bez zmian, 
-	a fragment zapisany w klamrach, na przykład {id}, zamienia na nazwany 
-	parametr przyjmujący cyfry. Następnie ponownie składa ścieżkę w wyrażenie regularne.
-	*/
+    /*
+     Funkcja dzieli ścieżkę na fragmenty. Zwykłe fragmenty pozostawia bez zmian,
+     a fragment zapisany w klamrach, na przykład {id}, zamienia na nazwany
+     parametr przyjmujący cyfry. Następnie ponownie składa ścieżkę w wyrażenie regularne.
+    */
     private function createPattern(string $path): string
     {
         $parts = explode('/', $path);
@@ -80,7 +80,8 @@ final class Routing
 
     public function dispatch(string $method, string $uri): bool
     {
-        $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        // bez parse_url(): dla adresów typu "//x" albo "/loops/1:80" nie zwraca ścieżki i zamiast 404 byłaby strona główna
+        $path = explode('?', $uri, 2)[0];
 
         // HEAD to GET bez treści odpowiedzi (np. curl -I), więc obsługujemy go trasami GET.
         if ($method === 'HEAD') {
