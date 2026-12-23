@@ -65,12 +65,12 @@ final readonly class LoopFilter
         );
     }
 
-    // pusty parametr = brak filtra; tablica (np. ?genre[]=x) to błąd
+    // pusty parametr = brak filtra; tablica (np. ?genre[]=x) albo zepsute znaki (np. ?q=%ff, baza ich nie przyjmie) to błąd
     private static function text(array $query, string $name): ?string
     {
         $value = $query[$name] ?? '';
 
-        if (!is_string($value)) {
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
             throw new ValidationException('filter.error.invalid', ['name' => $name]);
         }
 

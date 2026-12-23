@@ -76,6 +76,7 @@ final class LoopFilterTest extends TestCase
             'unknown sort' => [['sort' => 'price'], 'filter.error.sort'],
             'search too long' => [['q' => str_repeat('a', 101)], 'filter.error.search_too_long'],
             'array instead of text' => [['genre' => ['Trap']], 'filter.error.invalid'],
+            'broken UTF-8 (?q=%ff)' => [['q' => "\xff"], 'filter.error.invalid'],
         ];
     }
 }
