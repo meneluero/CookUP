@@ -17,7 +17,7 @@ final class LoopRepository extends Repository
 
     // z nazwą tabeli, bo przy JOIN z favorites kolumna created_at byłaby niejednoznaczna
     private const COLUMNS = 'loops.id, loops.user_id, loops.title, loops.genre, loops.bpm, loops.musical_key,
-        loops.audio_path, loops.cover_path, loops.description, loops.producer, loops.created_at, loops.updated_at';
+        loops.audio_path, loops.cover_path, loops.description, loops.producer, loops.created_at';
 
     // ?sort= z adresu -> ORDER BY; do SQL trafia tylko tekst z tej listy, nigdy wartość od użytkownika
     private const ORDER_BY = [
@@ -230,7 +230,6 @@ final class LoopRepository extends Repository
             description: $row['description'] === null ? null : (string) $row['description'],
             producer: (string) $row['producer'],
             createdAt: new DateTimeImmutable((string) $row['created_at']),
-            updatedAt: new DateTimeImmutable((string) $row['updated_at']),
         );
     }
 }

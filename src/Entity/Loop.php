@@ -43,7 +43,6 @@ final class Loop implements JsonSerializable
         private readonly ?string $description,
         private readonly ?string $producer = null,
         private readonly ?DateTimeImmutable $createdAt = null,
-        private readonly ?DateTimeImmutable $updatedAt = null,
     ) {
     }
 
@@ -117,11 +116,6 @@ final class Loop implements JsonSerializable
     public function getCreatedAt(): ?DateTimeImmutable
     {
         return $this->createdAt;
-    }
-
-    public function getUpdatedAt(): ?DateTimeImmutable
-    {
-        return $this->updatedAt;
     }
 
     // pola pętli w odpowiedzi API (json_encode) - nazwy w camelCase, niezależne od kolumn w bazie
