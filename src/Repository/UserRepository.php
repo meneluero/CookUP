@@ -15,7 +15,7 @@ final class UserRepository extends Repository
 {
     private const COLUMNS = 'id, name, email, password_hash, role, newsletter, language, created_at';
 
-    // poniedziałek bieżącego tygodnia (strefa czasowa bazy) - klucz w newsletter_sends
+    // poniedziałek bieżącego tygodnia (strefa czasowa z PGTZ w docker-compose.yaml) - klucz w newsletter_sends
     private const CURRENT_WEEK = "date_trunc('week', CURRENT_DATE)::date";
 
     // kod SQLSTATE naruszenia unikalnego indeksu (tu: users_email_unique)
