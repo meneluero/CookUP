@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controller\AdminController;
+use App\Controller\ApiErrorController;
 use App\Controller\AppController;
 use App\Controller\CollabApiController;
 use App\Controller\CollabController;
@@ -62,7 +63,7 @@ $uploadService = new UploadService(__DIR__);
 
 $routing = new Routing([
     DefaultController::class => static fn (): DefaultController => new DefaultController($loopRepository),
-    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository, $userRepository, $uploadService, $collabRepository),
+    LoopController::class => static fn (): LoopController => new LoopController($loopRepository, $favoriteRepository, $userRepository, $collabRepository, $uploadService),
     CollabController::class => static fn (): CollabController => new CollabController($loopRepository, $collabRepository, $userRepository, $uploadService),
     CollabApiController::class => static fn (): CollabApiController => new CollabApiController($collabRepository, $userRepository),
     LoopApiController::class => static fn (): LoopApiController => new LoopApiController($loopRepository, $favoriteRepository, $userRepository),
@@ -104,6 +105,9 @@ $routing->post('/api/loops/{id}/favorite', LoopApiController::class, 'addFavorit
 $routing->delete('/api/loops/{id}/favorite', LoopApiController::class, 'removeFavorite');
 $routing->patch('/api/collabs/{id}', CollabApiController::class, 'review');
 
+// błędy w API odpowiadają JSON-em, na pozostałych adresach zwykłą stroną
+$errorController = str_starts_with($_SERVER['REQUEST_URI'], '/api/') ? new ApiErrorController() : new DefaultController($loopRepository);
+
 try {
     $routeFound = $routing->dispatch(
         $_SERVER['REQUEST_METHOD'],
@@ -111,11 +115,11 @@ try {
     );
 
     if (!$routeFound) {
-        (new DefaultController($loopRepository))->notFound();
+        $errorController->notFound();
     }
 } catch (Throwable $exception) {
     // szczegóły (host, nazwa bazy, ścieżki plików) tylko do logu serwera,
     // użytkownik dostaje ogólny komunikat i kod 500
     error_log((string) $exception);
-    (new DefaultController($loopRepository))->serverError();
+    $errorController->serverError();
 }

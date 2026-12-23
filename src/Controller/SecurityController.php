@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Repository\FailedLoginRepository;
 use App\Repository\UserRepository;
 use App\Service\MailService;
@@ -38,7 +39,7 @@ final class SecurityController extends AppController
             // te same teksty dla nowego i zajętego e-maila - rejestracja nie zdradza, kto ma u nas konto;
             // ?mail= porównujemy z jedną znaną wartością, nic z adresu nie trafia na stronę
             $mailFailed = ($_GET['mail'] ?? '') === 'failed';
-            $this->renderForm('login', [
+            $this->renderForm('login', variables: [
                 'notice' => isset($_GET['registered'])
                     ? $this->t($mailFailed ? 'auth.notice.registered_mail_failed' : 'auth.notice.registered')
                     : null,
@@ -49,23 +50,21 @@ final class SecurityController extends AppController
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
 
-        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
-            http_response_code(403);
-            $this->renderForm('login', ['errors' => [$this->t('error.form_expired')], 'form' => ['email' => $email]]);
+        if (!$this->isCsrfTokenValid($this->submittedCsrfToken())) {
+            $this->renderForm('login', 403, ['errors' => [$this->t('error.form_expired')], 'form' => ['email' => $email]]);
             return;
         }
 
         // za długich danych nie ma żadne konto - odrzucamy je bez zapytań do bazy
         if (mb_strlen($email) > self::MAX_EMAIL_LENGTH || strlen($password) > self::MAX_PASSWORD_BYTES) {
-            $this->renderForm('login', ['errors' => [$this->t('auth.error.invalid_credentials')]]);
+            $this->renderForm('login', 422, ['errors' => [$this->t('auth.error.invalid_credentials')]]);
             return;
         }
 
         // blokada sprawdzana przed hasłem, więc po 5 pomyłkach zgadywanie dalej nic nie daje
         // shortcut: liczymy próby dla e-maila, więc ktoś może celowo zablokować cudze konto na 15 minut
         if ($this->failedLoginRepository->countRecent($email, self::LOCKOUT_MINUTES) >= self::MAX_FAILED_LOGINS) {
-            http_response_code(429);
-            $this->renderForm('login', [
+            $this->renderForm('login', 429, [
                 'errors' => [$this->t('auth.error.locked', ['minutes' => self::LOCKOUT_MINUTES])],
                 'form' => ['email' => $email],
             ]);
@@ -77,17 +76,20 @@ final class SecurityController extends AppController
         if ($user === null || !password_verify($password, $user->getPasswordHash())) {
             $this->failedLoginRepository->record($email, (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
             // jeden ogólny komunikat - nie zdradzamy, czy konto z tym e-mailem istnieje
-            $this->renderForm('login', ['errors' => [$this->t('auth.error.invalid_credentials')], 'form' => ['email' => $email]]);
+            $this->renderForm('login', 422, ['errors' => [$this->t('auth.error.invalid_credentials')], 'form' => ['email' => $email]]);
             return;
         }
 
+        $this->startUserSession($user);
+        $this->redirect($this->backAfterLogin());
+    }
+
+    private function startUserSession(User $user): void
+    {
         // nowy identyfikator sesji po zalogowaniu chroni przed session fixation
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->getId();
         $_SESSION['user_name'] = $user->getName();
-        $_SESSION['logged_in_at'] = time();
-
-        $this->redirect($this->backAfterLogin());
     }
 
     // dokąd po zalogowaniu: strona, z której przyszedł użytkownik (?back= w linku, potem ukryte pole formularza),
@@ -117,13 +119,34 @@ final class SecurityController extends AppController
         // hasła nigdy nie wracają do formularza
         $form = ['name' => $name, 'email' => $email, 'newsletter' => $newsletter];
 
-        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
-            http_response_code(403);
-            $this->renderForm('register', ['errors' => [$this->t('error.form_expired')], 'form' => $form]);
+        if (!$this->isCsrfTokenValid($this->submittedCsrfToken())) {
+            $this->renderForm('register', 403, ['errors' => [$this->t('error.form_expired')], 'form' => $form]);
             return;
         }
 
-        // walidacja po stronie serwera - atrybuty required/minlength w HTML można ominąć
+        $errors = $this->validateRegistration($name, $email, $password, $confirmation);
+
+        if ($errors !== []) {
+            $this->renderForm('register', 422, ['errors' => $errors, 'form' => $form]);
+            return;
+        }
+
+        // create() zwraca null, gdy ten sam e-mail zapisał się równolegle - traktujemy to jak zajęty adres
+        $isNewAccount = $this->userRepository->findByEmail($email) === null
+            && $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter, $this->language()) !== null;
+
+        $isMailSent = $this->sendRegistrationEmail($isNewAccount, $email, $name);
+
+        $this->redirect('/login?registered=1' . ($isMailSent ? '' : '&mail=failed'));
+    }
+
+    /**
+     * Walidacja po stronie serwera - atrybuty required/minlength w HTML można ominąć.
+     *
+     * @return list<string>
+     */
+    private function validateRegistration(string $name, string $email, string $password, string $confirmation): array
+    {
         $errors = [];
 
         if ($name === '') {
@@ -132,45 +155,40 @@ final class SecurityController extends AppController
             $errors[] = $this->t('auth.error.name_too_long', ['max' => self::MAX_NAME_LENGTH]);
         }
 
-        $isEmailValid = filter_var($email, FILTER_VALIDATE_EMAIL) !== false
-            && mb_strlen($email) <= self::MAX_EMAIL_LENGTH;
-
-        if (!$isEmailValid) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > self::MAX_EMAIL_LENGTH) {
             $errors[] = $this->t('auth.error.email_invalid');
         }
+
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             $errors[] = $this->t('auth.error.password_too_short', ['min' => self::MIN_PASSWORD_LENGTH]);
         } elseif (strlen($password) > self::MAX_PASSWORD_BYTES) {
             $errors[] = $this->t('auth.error.password_too_long', ['max' => self::MAX_PASSWORD_BYTES]);
         }
+
         if ($password !== $confirmation) {
             $errors[] = $this->t('auth.error.password_mismatch');
         }
 
-        if ($errors === []) {
-            // create() zwraca null, gdy ten sam e-mail zapisał się równolegle - traktujemy to jak zajęty adres
-            $isNewAccount = $this->userRepository->findByEmail($email) === null
-                && $this->userRepository->create($name, $email, password_hash($password, PASSWORD_DEFAULT), $newsletter, $this->language()) !== null;
+        return $errors;
+    }
 
-            // zajęty e-mail: mail z ostrzeżeniem do właściciela i to samo przekierowanie co przy nowym koncie,
-            // więc formularz nie zdradza, kto ma u nas konto. Konto jest już zapisane - błąd poczty go nie cofa.
-            $mailStatus = '';
-
-            try {
-                if ($isNewAccount) {
-                    $this->mailService->sendWelcomeEmail($email, $name);
-                } else {
-                    $this->mailService->sendAccountExistsEmail($email);
-                }
-            } catch (RuntimeException $exception) {
-                error_log($exception->getMessage()); // szczegóły SMTP tylko do logu, użytkownik widzi krótki komunikat
-                $mailStatus = '&mail=failed';
+    // Zajęty e-mail: mail z ostrzeżeniem do właściciela i to samo przekierowanie co przy nowym koncie, więc formularz
+    // nie zdradza, kto ma u nas konto. Konto jest już zapisane - błąd poczty go nie cofa, tylko daje false.
+    private function sendRegistrationEmail(bool $isNewAccount, string $email, string $name): bool
+    {
+        try {
+            if ($isNewAccount) {
+                $this->mailService->sendWelcomeEmail($email, $name);
+            } else {
+                $this->mailService->sendAccountExistsEmail($email);
             }
 
-            $this->redirect('/login?registered=1' . $mailStatus);
-        }
+            return true;
+        } catch (RuntimeException $exception) {
+            error_log($exception->getMessage()); // szczegóły SMTP tylko do logu, użytkownik widzi krótki komunikat
 
-        $this->renderForm('register', ['errors' => $errors, 'form' => $form]);
+            return false;
+        }
     }
 
     public function logout(): void
@@ -182,8 +200,10 @@ final class SecurityController extends AppController
         $this->redirect('/login');
     }
 
-    private function renderForm(string $mode, array $variables = []): void
+    private function renderForm(string $mode, int $statusCode = 200, array $variables = []): void
     {
+        http_response_code($statusCode);
+
         $this->render('login', $variables + [
             'pageTitle' => $this->t($mode === 'register' ? 'auth.register' : 'auth.sign_in') . ' | CookUP+',
             'mode' => $mode,

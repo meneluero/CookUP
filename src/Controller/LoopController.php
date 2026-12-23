@@ -6,23 +6,22 @@ namespace App\Controller;
 
 use App\Entity\Loop;
 use App\Entity\User;
-use App\Exception\ValidationException;
 use App\Repository\CollabRepository;
 use App\Repository\FavoriteRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Service\UploadService;
-use Throwable;
 
-final class LoopController extends AppController
+final class LoopController extends UploadController
 {
     public function __construct(
         private readonly LoopRepository $loopRepository,
         private readonly FavoriteRepository $favoriteRepository,
         private readonly UserRepository $userRepository,
-        private readonly UploadService $uploadService,
         private readonly CollabRepository $collabRepository,
+        UploadService $uploadService,
     ) {
+        parent::__construct($uploadService);
     }
 
     // sama strona z filtrami - listę pętli pobiera public/js/loops.js z /api/loops
@@ -101,8 +100,7 @@ final class LoopController extends AppController
         }
 
         if ($this->isPostTooLarge()) {
-            http_response_code(413);
-            $this->renderUploadForm($user, ['errors' => [$this->t('upload.error.too_large', [
+            $this->renderUploadForm($user, 413, ['errors' => [$this->t('upload.error.too_large', [
                 'audio' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024,
                 'cover' => UploadService::MAX_IMAGE_BYTES / 1024 / 1024,
             ])]]);
@@ -113,39 +111,17 @@ final class LoopController extends AppController
 
         // limit sprawdzamy w PHP (czytelny komunikat), a w bazie pilnuje go dodatkowo wyzwalacz
         if ($this->isLimitReached($user)) {
-            http_response_code(403);
-            $this->renderUploadForm($user);
+            $this->renderUploadForm($user, 403);
             return;
         }
 
-        $form = [
-            'title' => trim((string) ($_POST['title'] ?? '')),
-            'genre' => (string) ($_POST['genre'] ?? ''),
-            'bpm' => trim((string) ($_POST['bpm'] ?? '')),
-            'key' => (string) ($_POST['key'] ?? ''),
-            'description' => trim((string) ($_POST['description'] ?? '')),
-        ];
+        $form = $this->submittedForm();
         $errors = $this->validate($form);
-
-        try {
-            $audioPath = $this->uploadService->check(
-                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'audio', 'audio',
-            );
-        } catch (ValidationException $exception) {
-            $errors[] = $this->t($exception->getMessage(), $exception->params);
-        }
-
-        try {
-            $coverPath = $this->uploadService->check(
-                $_FILES['cover'] ?? null, UploadService::IMAGE_TYPES, UploadService::MAX_IMAGE_BYTES, 'covers', 'cover',
-            );
-        } catch (ValidationException $exception) {
-            $errors[] = $this->t($exception->getMessage(), $exception->params);
-        }
+        $audioPath = $this->checkFile('audio', UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'audio', $errors);
+        $coverPath = $this->checkFile('cover', UploadService::IMAGE_TYPES, UploadService::MAX_IMAGE_BYTES, 'covers', $errors);
 
         if ($errors !== []) {
-            http_response_code(422);
-            $this->renderUploadForm($user, ['errors' => $errors, 'form' => $form]);
+            $this->renderUploadForm($user, 422, ['errors' => $errors, 'form' => $form]);
             return;
         }
 
@@ -161,21 +137,8 @@ final class LoopController extends AppController
             description: $form['description'] === '' ? null : $form['description'],
         );
 
-        // TRANSAKCJA: wiersz w bazie i oba pliki na dysku zapisują się razem - albo wszystko, albo nic.
-        // Gdy coś się nie uda (np. wyzwalacz odrzuci 6. pętlę Startera), baza się cofa, a pliki kasujemy.
-        try {
-            $this->loopRepository->transaction(function () use ($loop, $audioPath, $coverPath): void {
-                $this->loopRepository->save($loop);
-                $this->uploadService->move($_FILES['audio'], $audioPath);
-                $this->uploadService->move($_FILES['cover'], $coverPath);
-            });
-        } catch (Throwable $exception) {
-            $this->uploadService->delete($audioPath);
-            $this->uploadService->delete($coverPath);
-            error_log('Loop upload failed: ' . $exception->getMessage());
-
-            http_response_code(500);
-            $this->renderUploadForm($user, ['errors' => [$this->t('upload.error.save_failed')], 'form' => $form]);
+        if (!$this->saveWithFiles($this->loopRepository, fn () => $this->loopRepository->save($loop), ['audio' => $audioPath, 'cover' => $coverPath])) {
+            $this->renderUploadForm($user, 500, ['errors' => [$this->t('upload.error.save_failed')], 'form' => $form]);
             return;
         }
 
@@ -219,6 +182,20 @@ final class LoopController extends AppController
     }
 
     /**
+     * @return array<string, string> dane z formularza uploadu (bez plików)
+     */
+    private function submittedForm(): array
+    {
+        return [
+            'title' => trim((string) ($_POST['title'] ?? '')),
+            'genre' => (string) ($_POST['genre'] ?? ''),
+            'bpm' => trim((string) ($_POST['bpm'] ?? '')),
+            'key' => (string) ($_POST['key'] ?? ''),
+            'description' => trim((string) ($_POST['description'] ?? '')),
+        ];
+    }
+
+    /**
      * @param array<string, string> $form
      * @return list<string>
      */
@@ -251,8 +228,10 @@ final class LoopController extends AppController
         return $errors;
     }
 
-    private function renderUploadForm(User $user, array $variables = []): void
+    private function renderUploadForm(User $user, int $statusCode = 200, array $variables = []): void
     {
+        http_response_code($statusCode);
+
         $this->render('upload', $variables + [
             'pageTitle' => $this->t('upload.title') . ' | CookUP+',
             'activeNav' => '',

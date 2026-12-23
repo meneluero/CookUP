@@ -6,22 +6,21 @@ namespace App\Controller;
 
 use App\Entity\Collab;
 use App\Entity\Loop;
-use App\Exception\ValidationException;
 use App\Repository\CollabRepository;
 use App\Repository\LoopRepository;
 use App\Repository\UserRepository;
 use App\Service\UploadService;
-use Throwable;
 
 // Wysyłanie collabu: inny producent dorabia swoją część do pętli i odsyła ją autorowi do oceny.
-final class CollabController extends AppController
+final class CollabController extends UploadController
 {
     public function __construct(
         private readonly LoopRepository $loopRepository,
         private readonly CollabRepository $collabRepository,
         private readonly UserRepository $userRepository,
-        private readonly UploadService $uploadService,
+        UploadService $uploadService,
     ) {
+        parent::__construct($uploadService);
     }
 
     // GET /loops/{id}/collab - formularz, POST - zapis collabu z plikiem audio
@@ -48,8 +47,7 @@ final class CollabController extends AppController
         }
 
         if ($this->isPostTooLarge()) {
-            http_response_code(413);
-            $this->renderForm($loop, $hasPending, ['errors' => [$this->t('upload.audio.too_large', ['mb' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024])]]);
+            $this->renderForm($loop, $hasPending, 413, ['errors' => [$this->t('upload.audio.too_large', ['mb' => UploadService::MAX_AUDIO_BYTES / 1024 / 1024])]]);
             return;
         }
 
@@ -57,8 +55,7 @@ final class CollabController extends AppController
 
         // jeden oczekujący collab na osobę i pętlę (w bazie pilnuje tego indeks collabs_one_pending_idx)
         if ($hasPending) {
-            http_response_code(409);
-            $this->renderForm($loop, $hasPending);
+            $this->renderForm($loop, $hasPending, 409);
             return;
         }
 
@@ -69,42 +66,27 @@ final class CollabController extends AppController
             $errors[] = $this->t('collab.error.message_too_long', ['max' => Collab::MAX_MESSAGE_LENGTH]);
         }
 
-        try {
-            $audioPath = $this->uploadService->check(
-                $_FILES['audio'] ?? null, UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'collabs', 'audio',
-            );
-        } catch (ValidationException $exception) {
-            $errors[] = $this->t($exception->getMessage(), $exception->params);
-        }
+        $audioPath = $this->checkFile('audio', UploadService::AUDIO_TYPES, UploadService::MAX_AUDIO_BYTES, 'collabs', $errors);
 
         if ($errors !== []) {
-            http_response_code(422);
-            $this->renderForm($loop, $hasPending, ['errors' => $errors, 'message' => $message]);
+            $this->renderForm($loop, $hasPending, 422, ['errors' => $errors, 'message' => $message]);
             return;
         }
 
         $collab = new Collab(null, $id, $user->getId(), $audioPath, $message === '' ? null : $message);
 
-        // jak przy pętli: wiersz w bazie i plik na dysku razem albo wcale
-        try {
-            $this->collabRepository->transaction(function () use ($collab, $audioPath): void {
-                $this->collabRepository->save($collab);
-                $this->uploadService->move($_FILES['audio'], $audioPath);
-            });
-        } catch (Throwable $exception) {
-            $this->uploadService->delete($audioPath);
-            error_log('Collab upload failed: ' . $exception->getMessage());
-
-            http_response_code(500);
-            $this->renderForm($loop, $hasPending, ['errors' => [$this->t('collab.error.save_failed')], 'message' => $message]);
+        if (!$this->saveWithFiles($this->collabRepository, fn () => $this->collabRepository->save($collab), ['audio' => $audioPath])) {
+            $this->renderForm($loop, $hasPending, 500, ['errors' => [$this->t('collab.error.save_failed')], 'message' => $message]);
             return;
         }
 
         $this->redirect('/loops/' . $id . '?collab=sent#collabs-heading');
     }
 
-    private function renderForm(Loop $loop, bool $hasPending, array $variables = []): void
+    private function renderForm(Loop $loop, bool $hasPending, int $statusCode = 200, array $variables = []): void
     {
+        http_response_code($statusCode);
+
         $this->render('collab', $variables + [
             'pageTitle' => $this->t('collab.send.title') . ' | CookUP+',
             'activeNav' => 'loops',

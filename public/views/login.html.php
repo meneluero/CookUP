@@ -21,15 +21,7 @@
                 <p role="status" class="notice"><?= htmlspecialchars($notice) ?></p>
             <?php endif; ?>
 
-            <?php if ($errors !== []): ?>
-                <div role="alert" class="notice notice--error">
-                    <ul>
-                        <?php foreach ($errors as $error): ?>
-                            <li><?= htmlspecialchars($error) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
+            <?php require __DIR__ . '/partials/errors.html.php'; ?>
 
             <form action="<?= $isRegister ? '/register' : '/login' ?>" method="post" class="auth-form">
                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken) ?>">

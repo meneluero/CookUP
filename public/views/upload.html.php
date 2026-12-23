@@ -25,15 +25,7 @@
             </div>
         <?php endif; ?>
 
-        <?php if ($errors !== []): ?>
-            <div class="notice notice--error" role="alert">
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= htmlspecialchars($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
+        <?php require __DIR__ . '/partials/errors.html.php'; ?>
 
         <?php if (!$limitReached): ?>
             <form action="/loops/new" method="post" enctype="multipart/form-data" class="panel upload-form">

@@ -27,15 +27,7 @@
             </audio>
         </noscript>
 
-        <?php if ($errors !== []): ?>
-            <div class="notice notice--error" role="alert">
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= htmlspecialchars($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
+        <?php require __DIR__ . '/partials/errors.html.php'; ?>
 
         <?php if ($hasPending): ?>
             <p class="notice" role="status"><?= $t('collab.send.pending') ?></p>
