@@ -25,4 +25,15 @@ final class FailedLoginRepository extends Repository
 
         return (int) $statement->fetchColumn();
     }
+
+    // sprzątanie (scripts/clean-failed-logins.php); zwraca liczbę usuniętych wpisów
+    public function deleteOlderThan(int $days): int
+    {
+        $statement = $this->connection()->prepare(
+            "DELETE FROM failed_logins WHERE attempted_at < CURRENT_TIMESTAMP - CAST(:days AS integer) * INTERVAL '1 day'"
+        );
+        $statement->execute(['days' => $days]);
+
+        return $statement->rowCount();
+    }
 }
