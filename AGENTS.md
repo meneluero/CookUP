@@ -37,8 +37,7 @@ Pełna lista funkcji, ekranów i checklista wymagań jest w `README.md`.
 Obecnie:
 - `public/index.php` - punkt wejścia, tutaj rejestrujemy trasy.
 - `src/Routing.php` - dopasowanie tras i uruchamianie kontrolerów (`get`, `post`, `patch`, `delete`).
-- `src/controllers/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
-  Mapowanie jest ustawione w `composer.json`.
+- `src/Controller/` - kontrolery w namespace `App\Controller`, dziedziczą po `AppController`.
 - `src/Entity/` - encje w namespace `App\Entity` (`Loop`, `User` ze stałymi ról i językiem konta, `Collab` ze stałymi statusów):
   prywatne pola i gettery. Kontrolery przekazują do widoków encje, nie tablice. `Loop` ma autora (`userId`), ścieżki
   `audioPath` / `coverPath` i listy dozwolonych `GENRES` / `KEYS`; format (mp3/wav) wynika z rozszerzenia pliku.
@@ -52,6 +51,7 @@ Obecnie:
   tabela `newsletter_sends`, jeden wpis na osobę i tydzień).
 - `src/Database.php` + `config.php` - połączenie PDO z PostgreSQL. Dane logowania z `.env`
   (przez `environment` usługi `php` w `docker-compose.yaml`), połączenie otwierane przy pierwszym zapytaniu.
+  `PGTZ` w obu plikach compose = polska strefa czasowa połączenia z bazą (daty na stronie i tydzień newslettera).
   W `config.php` są też `MAIL_*` i `APP_URL` (adres strony do linków w mailach z crona), z domyślnymi wartościami.
 - Zależności (repozytoria) tworzymy w `public/index.php` i przekazujemy kontrolerom przez fabryki w `Routing`.
 - Sesja startuje tylko w `public/index.php` (strict mode, ciasteczko HttpOnly + SameSite=Lax,
@@ -64,13 +64,17 @@ Obecnie:
   `csrfToken`, `currentUserName`, `lang`, `dateFormat`, `currentUrl`, `loginUrl` i funkcję `$t('klucz', [parametry])` (wynik już po `htmlspecialchars()`).
 - `ApiController` - baza kontrolerów `/api/...`: `json()`, `jsonError()` (`{"error": tekst z lang/}`), `noContent()` (204), `jsonBody()` (zły JSON = 400). Nadpisuje `unauthorized()` (401 zamiast
   przekierowania), `forbidden()` (403 w JSON) i `submittedCsrfToken()` (token z nagłówka `X-CSRF-Token`),
-  więc te same `requireUser()` / `requireCsrfToken()` działają w API.
+  więc te same `requireUser()` / `requireCsrfToken()` działają w API. `ApiErrorController` - nieznany adres `/api/...` i błąd 500 w JSON
+  (dla zwykłych adresów robi to `DefaultController`; wybór w `public/index.php`).
+- `UploadController` - baza `LoopController` i `CollabController`: `checkFile()` (błąd pliku dopisany do listy) i `saveWithFiles()`
+  (transakcja: wiersz + przeniesienie plików, sprzątanie po błędzie).
 - `LoopApiController` - `GET /api/loops` (filtry z query, `LoopFilter`, zła wartość = 400) oraz
   `POST` / `DELETE /api/loops/{id}/favorite` (ulubione).
 - `SecurityController` - rejestracja, logowanie i wylogowanie (POST + CSRF). Chronione akcje
   zaczynają się od `requireUser()` albo `requireRole()` (np. `/profile`, `/admin`). Gość trafia na `/login?back=...`
   (ukryte pole `back` w formularzu), po zalogowaniu wraca pod ten adres (przez `safeBackUrl()`, domyślnie `/profile`).
   Po 5 nieudanych logowaniach w 15 minut blokada (429); próby zapisuje `FailedLoginRepository` (tabela `failed_logins`, bez haseł).
+  Błędy formularzy (także złe dane logowania) mają kod 422.
   Rejestracja nie zdradza, czy e-mail jest zajęty (to samo przekierowanie co nowe konto).
   Po rejestracji wysyła mail przez `MailService` (nowe konto: powitanie, zajęty adres: ostrzeżenie do właściciela);
   błąd poczty idzie do logu i daje `?mail=failed`, konto zostaje zapisane.
@@ -113,9 +117,10 @@ Obecnie:
 - `scripts/send-newsletter.php` - newsletter (pętle z 7 dni, maks. 10) do zapisanych, w języku konta. Wpis w `newsletter_sends`
   i wysyłka w jednej transakcji: błąd poczty cofa wpis, ponowne uruchomienie dosyła brakujące, bez duplikatów.
   Uruchamia go cron (`docker/php/crontab`, poniedziałek 8:00 UTC); wynik w `docker compose logs php`.
+- `scripts/clean-failed-logins.php` - kasuje z `failed_logins` wpisy starsze niż 30 dni (cron, codziennie 3:00 UTC).
 - `public/uploads/` - pliki użytkowników (poza Gitem); nginx nie wykona tu PHP.
 - `public/views/` - widoki `*.html.php`, wspólne fragmenty są w `public/views/partials/`.
-  Wspólna strona błędów: `error.html.php` (`AppController::renderError()`).
+  Wspólna strona błędów: `error.html.php` (`AppController::renderError()`), lista błędów formularza: `partials/errors.html.php` (`$errors`).
   `partials/loop-card.html.php` - karta pętli dla list z PHP (strona główna, profil) i dla `<template>` na `/loops`
   (z `$cardLoop = null` dane wstawia `loops.js`); `partials/play-button.html.php` - przycisk Play (pętla albo collab:
   `$playCollab`), ikony Play/Pauza w `partials/play-icons.html.php`;
@@ -142,7 +147,7 @@ Obecnie:
   i `php-fpm` jako proces nr 1. Wynik zadań kierujemy do `/proc/1/fd/2` (stdout php-fpm to `/dev/null`).
   Po zmianie `crontab` lub Dockerfile: `docker compose up --build -d`.
 - `tests/` - testy jednostkowe PHPUnit 12 (namespace `App\Tests`, konfiguracja `phpunit.xml`, `failOnWarning` / `failOnRisky`):
-  `UploadService`, `LoopFilter`, `Translator` (też zgodność kluczy i parametrów `lang/`), encje `User` i `Loop`.
+  `Routing`, `AppController::safeBackUrl()`, `UploadService`, `LoopFilter`, `Translator` (też zgodność kluczy i parametrów `lang/`), encje `User` i `Loop`.
   Bez bazy i poczty (pliki tymczasowe w `sys_get_temp_dir()`). PHPUnit jest w `require-dev`; `tests/` i `phpunit.xml`
   są w `.dockerignore`, więc nie trafiają do obrazu produkcyjnego.
 
@@ -185,6 +190,3 @@ Obecnie:
 - Nie odczytuj ani nie commituj sekretów z `.env`.
 - Nie ruszaj `vendor/` ani `uploads/` (pliki użytkowników).
 - Nie wykonuj destrukcyjnych poleceń bez potwierdzenia.
-
-## Plany na później
-- Folder `src/controllers/` zmienimy na `src/Controller/`, żeby pasował do namespace (teraz działa dzięki mapowaniu w `composer.json`).

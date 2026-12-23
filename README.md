@@ -4,6 +4,8 @@ Projekt zaliczeniowy na przedmiot WDPAI.
 
 Autor: Wiktor Kościółek ([meneluero](https://github.com/meneluero))
 
+Projekt jednoosobowy. Zakres prac: projekt bazy danych, backend w PHP, interfejs (HTML, CSS, JavaScript), konfiguracja Dockera, testy i dokumentacja.
+
 CookUP+ to miejsce dla beatmakerów do wymiany pętli audio i wspólnego tworzenia utworów. Jeden użytkownik wrzuca pętlę (np. melodię), inni ją pobierają, dorabiają swoją część (np. perkusję) i odsyłają ją jako collab. Aplikacja umożliwia ciągłe odtwarzanie muzyki podczas przeglądania bazy, łatwe filtrowanie i wgrywanie plików. Ma dwa poziomy kont, automatyczny newsletter, pełną responsywność, tryb ciemny/jasny oraz interfejs po polsku i angielsku.
 
 ## Spis treści
@@ -112,7 +114,8 @@ flowchart LR
 4. Kontroler pobiera dane z repozytorium (zapytanie SQL do PostgreSQL, wynik jako encje) i wywołuje `render()`.
 5. `AppController::render()` przekazuje dane do widoku. Widoki korzystają ze wspólnych fragmentów (nagłówek, nawigacja, odtwarzacz).
 6. Gdy żadna trasa nie pasuje, wyświetlany jest widok 404 z kodem odpowiedzi 404.
-7. Adresy `/api/...` obsługują kontrolery dziedziczące po `ApiController`: zamiast widoku HTML zwracają JSON z kodem HTTP.
+7. Adresy `/api/...` obsługują kontrolery dziedziczące po `ApiController`: zamiast widoku HTML zwracają JSON z kodem HTTP. Dotyczy to też błędów 404 i 500 (`ApiErrorController`).
+8. Upload pętli i wysłanie collabu mają wspólną klasę bazową `UploadController`: sprawdzenie pliku i zapis wiersza razem z plikami w transakcji są napisane raz.
 
 ### Fetch API: lista pętli na stronie `/loops`
 1. Serwer wysyła stronę z filtrami, pustą listą i szablonem karty (`<template>`).
@@ -149,8 +152,9 @@ flowchart LR
 | PATCH | `/api/collabs/{id}` | autor pętli | decyzja o collabie: JSON `{"status": "accepted"}` albo `"rejected"`, odpowiedź 200 |
 
 - Uprawnienia sprawdza serwer na początku każdej akcji. Gość na stronie dla zalogowanych trafia na `/login?back=adres` (303) i po zalogowaniu wraca na tę stronę, a zalogowany bez wymaganej roli dostaje **403**. Adres powrotu musi być ścieżką w serwisie (`//evil.com` czy `https://...` dają `/profile`), więc nie ma open redirect.
-- API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra albo niepoprawny JSON, **401** brak logowania, **403** zły token CSRF albo collab cudzej pętli, **404** nieistniejąca pętla albo collab (albo pętli nie ma w ulubionych), **422** zły status albo collab już oceniony.
+- API odpowiada JSON-em `{"data": ...}` albo `{"error": "komunikat"}`: **400** zła wartość filtra albo niepoprawny JSON, **401** brak logowania, **403** zły token CSRF albo collab cudzej pętli, **404** nieistniejąca pętla, collab albo adres (albo pętli nie ma w ulubionych), **422** zły status albo collab już oceniony, **500** błąd serwera (szczegóły tylko w logu).
 - Rola jest czytana z bazy przy każdym żądaniu, więc zmiana roli w panelu admina działa od razu.
+- Formularz z błędami wraca z kodem **422** i wpisanymi danymi (bez hasła i plików), a plik większy niż limit serwera daje **413**.
 - Każdy formularz POST wymaga tokenu CSRF (bez niego 403). `{id}` przyjmuje tylko cyfry, a nieistniejące id daje 404.
 
 ## Baza danych (ERD)
@@ -226,7 +230,7 @@ Akcje na referencjach:
 | Funkcja `user_loop_count(user_id)` | liczy pętle użytkownika | wyzwalacz poniżej oraz PHP (`LoopRepository::countByUser()`, licznik „4 z 5” na profilu) |
 | Wyzwalacz `loops_starter_limit` (`BEFORE INSERT ON loops`) | Starter może mieć najwyżej 5 pętli; blokuje wiersz autora (`FOR UPDATE`), więc dwa równoległe uploady nie obejdą limitu | każdy `INSERT INTO loops`, także z pominięciem aplikacji (PHP sprawdza limit wcześniej, z czytelnym komunikatem) |
 | Widok `collab_details` | collab z nazwą autora oraz tytułem i właścicielem pętli (`JOIN loops`, `LEFT JOIN users` - autor może być usunięty) | `CollabRepository`: collaby na stronie pętli, przychodzące i wysłane na profilu, sprawdzenie autora pętli przy decyzji |
-| Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli (`LoopController::upload()`) i wysłanie collabu (`CollabController::send()`); przy błędzie baza się cofa, a zapisane pliki są kasowane. Newsletter: wpis w `newsletter_sends` i wysyłka maila - błąd poczty cofa wpis |
+| Transakcja (`Repository::transaction()`) | zapis wiersza i przeniesienie plików razem - albo wszystko, albo nic | upload pętli i wysłanie collabu (oba przez `UploadController::saveWithFiles()`); przy błędzie baza się cofa, a zapisane pliki są kasowane. Newsletter: wpis w `newsletter_sends` i wysyłka maila - błąd poczty cofa wpis |
 
 Sprawdzenie wyzwalacza (konto demo Starter ma 4 pętle, więc po jednym uploadzie ma 5):
 ```bash
@@ -251,7 +255,11 @@ docker compose exec -T db sh -c 'pg_dump --clean --if-exists --no-owner --no-pri
 ```
 
 ## Uruchomienie
+Potrzebne programy: Git i Docker z Docker Compose (np. Docker Desktop; na Windows polecenia wpisuj w terminalu WSL). PHP, Composer i PostgreSQL działają w kontenerach, więc nie trzeba ich instalować. Wolne porty: 443, 8080, 8025, 5433 i 5050 (wszystkie oprócz 443 można zmienić w `.env`).
+
 ```bash
+git clone https://github.com/meneluero/CookUP.git
+cd CookUP
 cp .env.example .env
 docker compose up --build -d
 docker compose exec php composer install
@@ -301,7 +309,7 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 | Pole | Zabezpieczenie | Jak jest zrobione i jak to sprawdzić |
 |---|---|---|
 | A1 | Ochrona przed SQL injection | Każde zapytanie w `src/Repository/` idzie przez `prepare()` z parametrami, także filtry listy pętli (`LoopRepository::findByFilter()`). `/api/loops?genre=' OR 1=1 --` zwraca pustą listę. |
-| B1 | Nie zdradzam, czy e-mail istnieje | `SecurityController::login()`: ten sam komunikat „Nieprawidłowy e-mail lub hasło.” dla złego hasła i dla nieistniejącego konta. |
+| B1 | Nie zdradzam, czy e-mail istnieje | `SecurityController::login()`: ten sam komunikat „Nieprawidłowy e-mail lub hasło.” dla złego hasła i dla nieistniejącego konta, w obu przypadkach kod 422. |
 | C1 | Walidacja e-maila na serwerze | `filter_var($email, FILTER_VALIDATE_EMAIL)` w `register()`; zły format daje „Podaj prawidłowy adres e-mail.” |
 | D1 | UserRepository: singleton / DI | DI: repozytoria są tworzone raz w `public/index.php` i trafiają do kontrolerów przez fabryki w `Routing`. Jedno połączenie PDO na żądanie (`Database::connect()`). DI zamiast singletonu, bo łatwiej je podmienić w testach. |
 | E1 | Logowanie tylko przez HTTPS | nginx: port 80 przekierowuje (301) na `https://`, port 443 z certyfikatem (`docker/nginx/`). `curl -I http://localhost:8080/login` daje `Location: https://localhost/login`. |
@@ -320,11 +328,11 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 | C4 | Sprawdzanie e-maila przy rejestracji | `findByEmail()` i unikalny indeks `users_email_unique`. Zajęty e-mail kończy się tym samym przekierowaniem i komunikatem co nowe konto („Dziękujemy za rejestrację!...”). |
 | D4 | Escapowanie w widokach (XSS) | `htmlspecialchars()` w widokach, `textContent` w `public/js/loops.js`. Pętla z tytułem `<img src=x onerror=...>` wyświetla się jako zwykły tekst. |
 | E4 | Brak surowych błędów na produkcji | `php.ini-production` (`display_errors = Off`, błędy w `docker compose logs php`), `expose_php = Off` (brak nagłówka z wersją PHP). Wyjątki łapie `public/index.php` i pokazuje ogólną stronę 500. nginx wykonuje tylko `index.php`, więc `/views/admin.html.php` daje 404. |
-| A5 | Sensowne kody HTTP | 303 po formularzach, 400 (zły filtr), 401 (API bez logowania), 403 (zła rola, zły CSRF), 404, 429 (blokada logowania), 500; w API także 201 i 204. |
+| A5 | Sensowne kody HTTP | 303 po formularzach, 400 (zły filtr), 401 (API bez logowania), 403 (zła rola, zły CSRF), 404, 409 (drugi oczekujący collab), 413 (za duży plik), 422 (błędy w formularzu, złe dane logowania), 429 (blokada logowania), 500; w API także 201 i 204. |
 | B5 | Hasło nie trafia do widoków | Widok logowania dostaje tylko komunikaty, a wpisane hasło nie wraca do formularza. |
 | C5 | Z bazy tylko potrzebne dane | Konkretne kolumny zamiast `SELECT *`. API zwraca tylko pola z `Loop::jsonSerialize()`, bez danych kont. |
 | D5 | Poprawne wylogowanie | `POST /logout` z tokenem CSRF, `AppController::destroySession()` czyści `$_SESSION`, usuwa ciasteczko i wywołuje `session_destroy()`. `Cache-Control: no-store`, więc przycisk Wstecz nie pokaże chronionej strony. |
-| E5 | Dziennik nieudanych logowań | Tabela `failed_logins`: e-mail, IP (`INET`) i czas, bez hasła. Podgląd: `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT email, ip_address, attempted_at FROM failed_logins ORDER BY id DESC LIMIT 10"'` |
+| E5 | Dziennik nieudanych logowań | Tabela `failed_logins`: e-mail, IP (`INET`) i czas, bez hasła. Wpisy starsze niż 30 dni usuwa codziennie CRON. Podgląd: `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT email, ip_address, attempted_at FROM failed_logins ORDER BY id DESC LIMIT 10"'` |
 
 Pozostałe zabezpieczenia: uprawnienia sprawdzane po stronie serwera przy każdym żądaniu (rola czytana z bazy), sekrety tylko w `.env` (poza repozytorium).
 
@@ -386,6 +394,9 @@ Pokaz bez czekania na poniedziałek:
 
 Sprawdzenie CRON-a: `docker compose exec php crontab -l` (harmonogram) i `docker compose exec php ps` (proces `crond -b`). Po zmianie `docker/php/crontab` trzeba przebudować obraz: `docker compose up --build -d`.
 
+### Czyszczenie dziennika logowań (CRON)
+Codziennie o 3:00 (UTC) skrypt `scripts/clean-failed-logins.php` usuwa z `failed_logins` wpisy starsze niż 30 dni. Blokada logowania potrzebuje tylko ostatnich 15 minut, a adresów e-mail i IP nie trzymamy dłużej, niż to potrzebne. Ręcznie: `docker compose exec php php scripts/clean-failed-logins.php`.
+
 ## Deploy
 Konfiguracja produkcyjna jest gotowa i przetestowana na własnym komputerze. Aplikacja nie jest wystawiona na stałe w internecie: instrukcja laboratorium pozwala nie kupować serwera VPS, dlatego poniżej są kroki wdrożenia.
 
@@ -405,7 +416,7 @@ Czym produkcja różni się od wersji lokalnej:
 - Na zewnątrz wystawiony jest tylko Caddy (porty 80 i 443). Baza, nginx i Mailpit działają wyłącznie w wewnętrznej sieci `app-network`; nie ma pgAdmina.
 - Kod jest w obrazach (PHP razem z bibliotekami z `composer install --no-dev`), bez montowania katalogu projektu. Zapisywać można tylko w wolumenie `uploads` (pętle, okładki, collaby), a nginx czyta go w trybie tylko do odczytu.
 - Dane leżą w nazwanych wolumenach (`pg-data`, `uploads`, certyfikaty Caddy), więc przetrwają restart i aktualizację. `restart: unless-stopped` uruchamia kontenery po restarcie serwera.
-- CRON z newsletterem działa tak samo; linki w mailach prowadzą pod `https://` + `DOMAIN`.
+- CRON działa tak samo; linki w mailach prowadzą pod `https://` + `DOMAIN`.
 
 Test na własnym komputerze (bez serwera):
 ```bash
@@ -482,12 +493,14 @@ docker compose exec -T php vendor/bin/phpunit
 # czytelna lista testów
 docker compose exec -T php vendor/bin/phpunit --testdox
 ```
-Wynik: `OK (38 tests, 853 assertions)`. Test nie przechodzi także przy ostrzeżeniu albo uwadze PHP.
+Wynik: `OK (59 tests, 887 assertions)`. Test nie przechodzi także przy ostrzeżeniu albo uwadze PHP.
 
 | Plik | Co sprawdza |
 |---|---|
+| `tests/RoutingTest.php` | router: właściwa metoda kontrolera, `{id}` jako liczba, query string poza ścieżką, HEAD jak GET; nieznane adresy (złe id, zła metoda, `//nope`, `/loops/1:80`) nic nie wywołują |
+| `tests/Controller/AppControllerTest.php` | powrót po zalogowaniu tylko pod adres w serwisie: odrzuca obce strony, `//`, ukośnik wsteczny, znaki sterujące i `javascript:` (ochrona przed open redirect) |
 | `tests/Service/UploadServiceTest.php` | prawdziwy PNG i WAV są przyjmowane pod losową nazwą (32 znaki hex), typ ustala zawartość pliku; odrzucenie: brak pliku, za duży, przerwany upload, skrypt PHP nazwany `.png`, PNG z rozszerzeniem `.gif` lub `.php` |
-| `tests/Repository/LoopFilterTest.php` | filtry listy pętli z adresu: poprawne wartości, wartości graniczne (BPM 40 i 300, wyszukiwanie do 100 znaków), błędy (BPM poza zakresem lub nie liczba, odwrócony zakres, nieznane sortowanie, za długie wyszukiwanie, tablica zamiast tekstu) |
+| `tests/Repository/LoopFilterTest.php` | filtry listy pętli z adresu: poprawne wartości, wartości graniczne (BPM 40 i 300, wyszukiwanie do 100 znaków), błędy (BPM poza zakresem lub nie liczba, odwrócony zakres, nieznane sortowanie, za długie wyszukiwanie, tablica zamiast tekstu, uszkodzone znaki UTF-8) |
 | `tests/Service/TranslatorTest.php` | parametry `{nazwa}` w PL i EN, brakujący klucz, nieobsługiwany język, domyślny polski; `lang/pl.php` i `lang/en.php` mają te same klucze i te same parametry |
 | `tests/Entity/UserTest.php` | role Starter, Pro, Admin i odrzucenie nieznanej roli |
 | `tests/Entity/LoopTest.php` | format pliku (mp3 / wav) z rozszerzenia, ID nadawane tylko raz, API dostaje tylko publiczne pola pętli |
